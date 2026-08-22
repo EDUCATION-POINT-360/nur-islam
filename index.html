@@ -11,19 +11,17 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
 
     <script>
-        // Enhanced Service Worker Registration for Background Audio & Notifications
+        // NUR: local-only PWA bootstrap. No accounts, no Supabase, no npm.
         if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js').then((reg) => {
-                    console.log('[NUR PWA] Background Engine & Notification Hub Registered:', reg.scope);
-                    
-                    // Background notification support is handled by sw.js.
-                    // Exact background delivery depends on browser support for scheduled
-                    // notifications or Web Push; the page also keeps a foreground fallback.
-                }).catch((err) => console.error('[NUR PWA] Registration Failed:', err));
+            window.addEventListener('load', async () => {
+                try {
+                    const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+                    console.log('[NUR] Service Worker ready:', reg.scope);
+                } catch (err) {
+                    console.error('[NUR] Service Worker registration failed:', err);
+                }
             });
         }
-
     </script>
 
     <style>
@@ -66,34 +64,33 @@
                 <button onclick="requestSystemNotificationAccess()" id="system-bell-btn" class="w-9 h-9 bg-slate-100 hover:bg-emerald-50 text-slate-600 rounded-xl flex items-center justify-center transition shadow-sm border border-slate-200/50">
                     <i class="fa-solid fa-bell animate-pulse"></i>
                 </button>
-                <button onclick="toggleProfileModal(true)" class="flex items-center gap-2 bg-slate-100/80 hover:bg-emerald-50 text-slate-700 px-3 py-1.5 rounded-xl border border-slate-200/50 transition duration-300" title="Local dashboard">
+                <button onclick="openPermissionPanel()" class="flex items-center gap-2 bg-slate-100/80 hover:bg-emerald-50 text-slate-700 px-3 py-1.5 rounded-xl border border-slate-200/50 transition duration-300" title="Permissions & live status">
                     <div class="w-5 h-5 bg-emerald-500 text-white rounded-full flex items-center justify-center text-[10px] font-bold shadow-sm">
-                        <i class="fa-solid fa-user text-[9px]"></i>
+                        <i class="fa-solid fa-location-dot text-[9px]"></i>
                     </div>
-                    <span id="nav-user-badge" class="hidden md:inline-block text-[10px] font-black tracking-wider">LOCAL DEVICE</span>
+                    <span id="nav-user-badge" class="hidden md:inline-block text-[10px] font-black tracking-wider">LOCAL MODE</span>
                 </button>
                 <button onclick="toggleSidebar(true)" class="lg:hidden text-xl ml-1"><i class="fa-solid fa-bars-staggered"></i></button>
             </div>
         </nav>
 
-        <!-- Realtime Permission Center -->
-        <section id="permission-center" class="fixed top-24 left-1/2 -translate-x-1/2 z-[95] w-[92%] max-w-2xl hidden">
-          <div class="glass-card rounded-3xl p-5 md:p-6 border border-emerald-200/60 shadow-2xl">
-            <div class="flex items-start justify-between gap-4">
-              <div><span class="text-[9px] font-black uppercase tracking-[0.25em] text-emerald-600">Realtime Setup</span><h3 class="serif text-2xl font-black mt-1">Connect NUR to your device</h3><p class="text-xs text-slate-500 mt-1">Allow location for accurate prayer times and notifications for live reminders.</p></div>
-              <button onclick="hidePermissionCenter()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500"><i class="fa-solid fa-xmark"></i></button>
+        <!-- User Permission Center: no automatic permission request -->
+        <div id="permission-card" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-2xl z-[120] hidden">
+            <div class="glass-card bg-white/90 p-4 md:p-5 rounded-3xl shadow-2xl border border-white/70">
+                <div class="flex flex-col md:flex-row md:items-center gap-4">
+                    <div class="flex-1">
+                        <p class="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-600">NUR Live Permissions</p>
+                        <p class="text-sm font-bold text-slate-800 mt-1">Enable Location and Notifications for live Salah timings and daily Ayah/Hadith alerts.</p>
+                        <p id="permission-status" class="text-[11px] text-slate-500 mt-1">Waiting for your permission.</p>
+                    </div>
+                    <div class="flex gap-2 shrink-0">
+                        <button onclick="requestLocationPermission()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-[11px] font-black hover:bg-emerald-600 transition">Allow Location</button>
+                        <button onclick="enableNotifications()" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-white text-[11px] font-black hover:bg-emerald-600 transition">Enable Notifications</button>
+                    </div>
+                    <button onclick="document.getElementById('permission-card')?.classList.add('hidden')" class="text-slate-400 hover:text-slate-700 px-2" aria-label="Close">×</button>
+                </div>
             </div>
-            <div class="grid sm:grid-cols-2 gap-3 mt-5">
-              <button id="allow-location-btn" onclick="requestLocationAccess(true)" class="text-left rounded-2xl border border-slate-200 bg-white/80 p-4 hover:border-emerald-400 transition">
-                <div class="flex items-center gap-3"><span id="location-status-dot" class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center"><i class="fa-solid fa-location-crosshairs"></i></span><span><b class="block text-sm">Location</b><small id="location-status-text" class="text-[10px] text-slate-400">Permission required</small></span></div>
-              </button>
-              <button id="allow-notifications-btn" onclick="requestSystemNotificationAccess()" class="text-left rounded-2xl border border-slate-200 bg-white/80 p-4 hover:border-emerald-400 transition">
-                <div class="flex items-center gap-3"><span id="notification-status-dot" class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center"><i class="fa-solid fa-bell"></i></span><span><b class="block text-sm">Notifications</b><small id="notification-status-text" class="text-[10px] text-slate-400">Permission required</small></span></div>
-              </button>
-            </div>
-            <div class="mt-4 flex flex-wrap gap-2 text-[10px] font-bold text-slate-500"><span id="realtime-api-status" class="px-3 py-1.5 rounded-xl bg-slate-100">API: connecting…</span><span id="push-status" class="px-3 py-1.5 rounded-xl bg-slate-100">Push: not connected</span></div>
-          </div>
-        </section>
+        </div>
 
         <!-- Profile & Dashboard Modal View Container -->
         <div id="profile-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-md z-[999] hidden items-center justify-center p-4 transition-all duration-300">
@@ -465,124 +462,599 @@
         </footer>
     </div>
 
-    <!-- NUR Realtime Local + Web Push Engine -->
+    <!-- Core Pipeline Scripts Binding Interface -->
     <script>
-    'use strict';
-    const NUR_STORE_KEY='nur_local_state_v7';
-    const PRAYERS=['Fajr','Dhuhr','Asr','Maghrib','Isha'];
-    const PRAYER_METHOD=1; // University of Islamic Sciences, Karachi
-    const PRAYER_SCHOOL=1; // Hanafi
-    const DAILY_CONTENT_HOUR=9;
-    const stateDefaults={version:7,readingHistory:{totalAyahsRead:0,lastSurahName:'',lastPosition:null},hadithState:{totalHadithRead:0,lastBookName:''},tasbeehAnalytics:{totalCounts:0,dailyGoalsCompleted:0},appUsage:{totalTimeSpent:0,lastOpened:null,sessionStartedAt:null},streakCounter:{currentStreak:0,bestStreak:0,lastActiveDate:null},prayerHistory:{},bookmarks:{ayah:[],hadith:[]},notificationSettings:{prayers:true,ayah:true,hadith:true},permissions:{notifications:false,location:false},location:{lat:null,lng:null,label:'',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'},dailyContent:{},push:{subscribed:false}};
-    const clone=x=>JSON.parse(JSON.stringify(x));
-    function merge(a,b){const o=clone(a);const m=(x,y)=>Object.keys(y||{}).forEach(k=>{if(y[k]&&typeof y[k]==='object'&&!Array.isArray(y[k])&&x[k]&&typeof x[k]==='object'&&!Array.isArray(x[k]))m(x[k],y[k]);else x[k]=y[k]});m(o,b);return o}
-    let localState=(()=>{try{return merge(stateDefaults,JSON.parse(localStorage.getItem(NUR_STORE_KEY)||'{}'))}catch{return clone(stateDefaults)}})();
-    let coords=null, prayerTimes={}, watchId=null, foregroundKey='', contentFetchInFlight=false;
-    const $=id=>document.getElementById(id);
-    const dateKey=(d=new Date())=>{const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`};
-    const dateFromKey=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
-    function save(){try{localStorage.setItem(NUR_STORE_KEY,JSON.stringify(localState));window.dispatchEvent(new CustomEvent('nurStateSync',{detail:localState}))}catch(e){console.warn(e)}}
-    function streak(){const today=dateKey(),s=localState.streakCounter;if(s.lastActiveDate===today)return;if(!s.lastActiveDate)s.currentStreak=1;else{const diff=Math.round((dateFromKey(today)-dateFromKey(s.lastActiveDate))/86400000);s.currentStreak=diff===1?s.currentStreak+1:1}s.bestStreak=Math.max(s.bestStreak,s.currentStreak);s.lastActiveDate=today;save()}
-    function startUsage(){localState.appUsage.lastOpened=new Date().toISOString();localState.appUsage.sessionStartedAt=Date.now();save();setInterval(()=>{if(localState.appUsage.sessionStartedAt){localState.appUsage.totalTimeSpent=Math.round((Date.now()-localState.appUsage.sessionStartedAt)/60000);renderDashboard(localState)}},60000)}
-    async function registerSW(){if(!('serviceWorker' in navigator))return null;try{return await navigator.serviceWorker.register('./sw.js',{scope:'./'})}catch(e){console.error('SW registration failed',e);return null}}
-    function secure(){return window.isSecureContext||location.hostname==='localhost'||location.hostname==='127.0.0.1'}
-    async function requestSystemNotificationAccess(){
-      if(!secure()){alert('Notifications require HTTPS (or localhost).');return false}
-      if(!('Notification'in window)||!('serviceWorker'in navigator)){alert('This browser does not support web notifications.');return false}
-      try{
-        const p=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;
-        localState.permissions.notifications=p==='granted';
-        save(); updatePermissionUI();
-        if(p!=='granted')return false;
-        const reg=await navigator.serviceWorker.ready;
-        await reg.showNotification('NUR Notifications Enabled',{body:'Prayer, Daily Quran and Daily Hadith notifications are enabled on this device.',icon:'./logo.png',badge:'./logo.png',tag:'nur-test-enabled',data:{url:'./nur.html'}});
-        scheduleLocalNotificationTimers();
-        return true;
-      }catch(e){console.error('Notification permission',e);return false}
-    }
-    function subscribePush(){
-      // Intentionally local-only: no external push app, server, npm or secret key is required.
-      localState.push.subscribed=false; save(); updatePermissionUI();
-      scheduleLocalNotificationTimers();
-      return Promise.resolve(false);
-    }
-    async function requestLocationAccess(user=true){
-      if(!navigator.geolocation){if(user)alert('Geolocation is not supported by this browser.');return false}
-      if(!secure()){if(user)alert('Location requires HTTPS (or localhost).');return false}
-      try{const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:20000,maximumAge:120000}));await applyLocation(pos.coords.latitude,pos.coords.longitude);startWatch();return true}catch(e){localState.permissions.location=false;save();updatePermissionUI();if(user)alert('Location was not allowed. Please enable it in Chrome site settings.');return false}
-    }
-    async function applyLocation(lat,lng){coords={lat,lng};localState.permissions.location=true;localState.location.lat=lat;localState.location.lng=lng;localState.location.timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';save();updatePermissionUI();
-      try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`,{cache:'no-store'});if(r.ok){const d=await r.json();localState.location.label=[d.city||d.locality,d.countryName||d.countryCode].filter(Boolean).join(', ');save();if($('location'))$('location').innerText=localState.location.label}}catch{}
-      await fetchPrayerTimes();scheduleLocalNotificationTimers();
-    }
-    function startWatch(){if(watchId!==null)return;watchId=navigator.geolocation.watchPosition(p=>{const lat=p.coords.latitude,lng=p.coords.longitude;if(!coords||Math.abs(lat-coords.lat)>0.01||Math.abs(lng-coords.lng)>0.01)applyLocation(lat,lng)},()=>{}, {enableHighAccuracy:true,maximumAge:120000,timeout:20000})}
-    async function fetchPrayerTimes(){if(!coords)return;try{const d=new Date(),ds=`${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`;const u=`https://api.aladhan.com/v1/timings/${ds}?latitude=${coords.lat}&longitude=${coords.lng}&method=${PRAYER_METHOD}&school=${PRAYER_SCHOOL}&iso8601=true`;const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error(r.status);const j=await r.json();const t=j?.data?.timings||{};prayerTimes=Object.fromEntries(PRAYERS.map(p=>[p,String(t[p]||'').match(/\d{2}:\d{2}/)?.[0]||'']));if($('live-hijri-date'))$('live-hijri-date').innerText=`${j.data.date.hijri.day} ${j.data.date.hijri.month.en} ${j.data.date.hijri.year} AH`;if($('live-gregorian-date'))$('live-gregorian-date').innerText=j.data.date.gregorian.date;updateApiStatus('APIs: LIVE');scheduleLocalNotificationTimers()}catch(e){console.error('Prayer API',e);updateApiStatus('APIs: retrying…')}}
-    async function fetchDaily(){if(contentFetchInFlight)return;contentFetchInFlight=true;const k=dateKey();try{const saved=localState.dailyContent[k];if(saved&&saved.ayah?.arabic&&saved.hadith?.textAr){renderDaily(saved);return}const n=((Math.floor(Date.UTC(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())/86400000))%6236)+1;const ar=await fetch(`https://api.alquran.cloud/v1/ayah/${n}/editions/quran-simple,en.sahih,ur.jalandhry`,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});let h=await fetch('https://randomhadith.com/api/random',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});if(h?.id){h=await fetch(`https://randomhadith.com/api/hadith?id=${encodeURIComponent(h.id)}`,{cache:'no-store'}).then(r=>r.json())}const a=ar.data||[];if(!a[0]||!h?.text_ar)throw Error('Incomplete content');localState.dailyContent[k]={fetchedAt:new Date().toISOString(),ayah:{arabic:a[0].text,en:a[1]?.text||'',ur:a[2]?.text||'',ref:`${a[0].surah?.englishName||a[0].surah?.name||'Quran'} : ${a[0].numberInSurah||''}`},hadith:{textAr:h.text_ar,en:h.text_en||'',ur:h.text_ur||'',ref:`${h.book||'Hadith'} : ${h.hadith_no||h.id||''}`}};save();renderDaily(localState.dailyContent[k])}catch(e){console.warn('Daily API',e);if(localState.dailyContent[k])renderDaily(localState.dailyContent[k])}finally{contentFetchInFlight=false}}
-    function renderDaily(c){$('ayah-arabic-node').innerText=c.ayah.arabic||'—';$('ayah-english-node').innerText=c.ayah.en||'English translation unavailable.';$('ayah-urdu-node').innerText=c.ayah.ur||'اردو ترجمہ دستیاب نہیں۔';$('ayah-reference-node').innerText=c.ayah.ref||'QURAN';$('hadith-arabic-node').innerText=c.hadith.textAr||'—';$('hadith-english-node').innerText=c.hadith.en||'English translation unavailable.';$('hadith-urdu-node').innerText=c.hadith.ur||'اس حدیث کا اردو ترجمہ API میں دستیاب نہیں ہے۔';$('hadith-reference-node').innerText=c.hadith.ref||'HADITH'}
-    let scheduledTimers=[];
-    function clearLocalNotificationTimers(){scheduledTimers.forEach(clearTimeout);scheduledTimers=[]}
-    function notificationAllowed(){return secure()&&'Notification'in window&&Notification.permission==='granted'&&localState.permissions.notifications}
-    async function localNotify(title,body,tag,url='./nur.html'){
-      if(!notificationAllowed()||!('serviceWorker'in navigator))return;
-      try{const reg=await navigator.serviceWorker.ready;await reg.showNotification(title,{body,icon:'./logo.png',badge:'./logo.png',tag,data:{url},vibrate:[120,60,120]})}catch(e){console.warn('Local notification',e)}
-    }
-    function scheduleLocalNotificationTimers(){
-      clearLocalNotificationTimers();
-      if(!notificationAllowed()||!Object.keys(prayerTimes).length)return;
-      const now=new Date();
-      for(const p of PRAYERS){
-        const t=prayerTimes[p]; if(!t)continue;
-        const [hh,mm]=t.split(':').map(Number); let target=new Date(now); target.setHours(hh,mm,0,0);
-        if(target<=now)target.setDate(target.getDate()+1);
-        const delay=target-now;
-        if(delay>0&&delay<26*60*60*1000){
-          scheduledTimers.push(setTimeout(()=>{localNotify(`NUR • ${p} Prayer`,'حی علی الصلاة — It is time for Salah.',`prayer-${dateKey()}-${p}`,'./namaz.html');scheduleLocalNotificationTimers()},delay));
+        const NUR_STATE_KEY = 'nur_local_state_v4';
+        const NUR_DAILY_KEY = 'nur_daily_content_v4';
+        const NUR_NOTIF_KEY = 'nur_notification_state_v4';
+        let prayerAlarmsBuffer = {};
+        let backgroundAzanAudio = null;
+        let lastNotifiedPrayer = '';
+        let locationWatchId = null;
+        let currentCoordinates = null;
+        let lastPrayerFetchKey = '';
+        let dailyContent = null;
+
+        const defaultState = {
+            user: { authenticated: false, name: 'NUR User' },
+            readingHistory: { totalAyahsRead: 0, lastSurahName: '' },
+            hadithState: { totalHadithRead: 0, lastBookName: '' },
+            tasbeehAnalytics: { totalCounts: 0, dailyGoalsCompleted: 0 },
+            appUsage: { totalTimeSpent: '0 min' },
+            streakCounter: { currentStreak: 0, bestStreak: 0, lastActiveDate: '' },
+            prayerHistory: {},
+            bookmarks: { ayah: [], hadith: [] },
+            permissions: { location: false, notifications: false }
+        };
+
+        function loadLocalState() {
+            try { return { ...defaultState, ...(JSON.parse(localStorage.getItem(NUR_STATE_KEY) || '{}')) }; }
+            catch (_) { return structuredClone(defaultState); }
         }
-      }
-      // Daily content reminder at 9:00 AM local time.
-      let contentTarget=new Date(now);contentTarget.setHours(9,0,0,0);if(contentTarget<=now)contentTarget.setDate(contentTarget.getDate()+1);
-      scheduledTimers.push(setTimeout(async()=>{await fetchDaily();const c=localState.dailyContent[dateKey()];if(c){await localNotify('NUR • Daily Quranic Ayah',`${c.ayah?.ur||c.ayah?.en||''}`,`ayah-${dateKey()}`,'./nur.html');await localNotify('NUR • Daily Hadith',`${c.hadith?.ur||c.hadith?.en||''}`,`hadith-${dateKey()}`,'./hadees.html')}scheduleLocalNotificationTimers()},contentTarget-now));
-    }
-    function realtimeClock(){
-      const now=new Date();
-      if($('clock'))$('clock').innerText=now.toLocaleTimeString('en-GB',{hour12:false});
-      if(!Object.keys(prayerTimes).length)return;
-      const mins=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
-      const to=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
-      let current='Isha',next='Fajr',nextAt=null;
-      for(let i=0;i<PRAYERS.length;i++){const t=to(prayerTimes[PRAYERS[i]]);if(mins<t){next=PRAYERS[i];nextAt=t;break}current=PRAYERS[i]}
-      if(next==='Fajr'&&current==='Isha')nextAt+=1440;
-      const diff=Math.max(0,nextAt-mins),h=Math.floor(diff/60),m=Math.floor(diff%60),sec=Math.floor((diff*60)%60);
-      if($('live-current-prayer'))$('live-current-prayer').innerText=current;
-      if($('live-next-prayer-name'))$('live-next-prayer-name').innerText=next;
-      if($('live-next-prayer-time'))$('live-next-prayer-time').innerText=prayerTimes[next];
-      if($('live-countdown-timer'))$('live-countdown-timer').innerText=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
-      checkForeground(now);
-    }
-    async function checkForeground(now){
-      if(!notificationAllowed())return;
-      const minute=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-      for(const p of PRAYERS){
-        if(prayerTimes[p]===minute){const k=`${dateKey()}-${p}`;if(foregroundKey!==k){foregroundKey=k;await localNotify(`NUR • ${p} Prayer`,'حی علی الصلاة — It is time for Salah.',k,'./namaz.html')}}
-      }
-    }
-    function updatePermissionUI(){const np='Notification'in window?Notification.permission:'unsupported';const loc=localState.permissions.location;const set=(id,text,ok)=>{if($(id)){$(id).innerText=text;$(id).previousElementSibling.className=`w-10 h-10 rounded-xl flex items-center justify-center ${ok?'bg-emerald-100 text-emerald-600':'bg-slate-100 text-slate-500'}`}};set('location-status-text',loc?'Enabled':'Permission required',loc);set('notification-status-text',np==='granted'?'Enabled':np==='denied'?'Blocked':'Permission required',np==='granted');if($('push-status'))$('push-status').innerText=np==='granted'?'Device notifications: enabled':'Device notifications: off';if($('system-bell-btn'))$('system-bell-btn').innerHTML=np==='granted'?'<i class="fa-solid fa-bell text-emerald-500"></i>':'<i class="fa-solid fa-bell-slash"></i>';const panel=$('permission-center');if(panel&&(np!=='granted'||!loc))panel.classList.remove('hidden')}
-    function hidePermissionCenter(){$('permission-center')?.classList.add('hidden')}
-    function updateApiStatus(t){if($('realtime-api-status'))$('realtime-api-status').innerText=t}
-    function renderDashboard(s){$('db-quran-ayahs').innerHTML=`${s.readingHistory.totalAyahsRead||0} <span class="text-xs text-slate-400 font-medium">Ayahs</span>`;$('db-last-surah').innerText=s.readingHistory.lastSurahName?`آخری بار پڑھا گیا: ${s.readingHistory.lastSurahName}`:'آخری بار پڑھا گیا: ابھی تک نہیں';$('db-hadith-count').innerHTML=`${s.hadithState.totalHadithRead||0} <span class="text-xs text-slate-400 font-medium">Read</span>`;$('db-last-hadith').innerText=s.hadithState.lastBookName?`کتاب: ${s.hadithState.lastBookName}`:'کتاب: کوئی لاگ نہیں';$('db-tasbeeh-total').innerText=s.tasbeehAnalytics.totalCounts||0;$('db-tasbeeh-goals').innerText=`${s.tasbeehAnalytics.dailyGoalsCompleted||0} Goals`;$('db-time-spent').innerText=s.appUsage.totalTimeSpent||0;$('prof-streak-val').innerText=`${s.streakCounter.currentStreak||0} Days`;$('prof-display-email').innerText=`Local history • Best streak: ${s.streakCounter.bestStreak||0} days`;const ph=s.prayerHistory[dateKey()]||{};let c=0;PRAYERS.forEach(p=>{const el=document.querySelector(`[data-prayer="${p}"]`);if(el){el.className=`w-2.5 h-2.5 rounded-full transition-colors duration-300 ${ph[p]?'bg-blue-500':'bg-slate-200'}`;if(ph[p])c++}});$('db-prayers-count').innerText=`${c} / 5`}
-    window.NURLocal={getState:()=>localState,save,markPrayer(p,done=true){if(!PRAYERS.includes(p))return;const k=dateKey();localState.prayerHistory[k]??={};localState.prayerHistory[k][p]=done;streak();save()},addQuranRead(n=1,s=''){localState.readingHistory.totalAyahsRead+=Number(n);if(s)localState.readingHistory.lastSurahName=s;streak();save()},addHadithRead(b=''){localState.hadithState.totalHadithRead++;if(b)localState.hadithState.lastBookName=b;streak();save()},addTasbeeh(n=1){localState.tasbeehAnalytics.totalCounts+=Number(n);streak();save()},getPrayerTimes:()=>({...prayerTimes})};
-    function markPrayer(p,d=true){NURLocal.markPrayer(p,d)}
-    function initLiveGreetingEngine(){const h=new Date().getHours();$('greeting-text').innerText=h<12?'Sabah Al-Khair | Assalamu Alaikum':h<17?'Masa Al-Khair | Assalamu Alaikum':'Blessed Evening | Assalamu Alaikum';$('nav-user-badge').innerText='LOCAL DEVICE';$('prof-display-name').innerText='Faith Seeker'}
-    function toggleProfileModal(show){const m=$('profile-modal');if(m)m.className=show?'fixed inset-0 bg-slate-900/50 backdrop-blur-md z-[999] flex items-center justify-center p-4':'fixed inset-0 bg-slate-900/50 backdrop-blur-md z-[999] hidden'}
-    function copyContentData(type){const c=localState.dailyContent[dateKey()];const x=type==='ayah'?c?.ayah:c?.hadith;navigator.clipboard?.writeText(`${x?.arabic||x?.textAr||''}\n${x?.ur||''}\n${x?.en||''}\n${x?.ref||''}`)}
-    async function shareContentData(type){const c=localState.dailyContent[dateKey()];const x=type==='ayah'?c?.ayah:c?.hadith;const text=`${x?.arabic||x?.textAr||''}\n${x?.ur||''}\n${x?.en||''}\n${x?.ref||''}`;if(navigator.share)try{await navigator.share({title:'NUR',text})}catch{}else navigator.clipboard?.writeText(text)}
-    function bookmarkContentData(type){const c=localState.dailyContent[dateKey()];const x=type==='ayah'?c?.ayah:c?.hadith;const ref=x?.ref;if(ref&&!localState.bookmarks[type].includes(ref))localState.bookmarks[type].push(ref);streak();save();alert('Saved locally.')}
-    function toggleSidebar(open){const s=$('sidebar');if(!s)return;if(open){s.classList.remove('hidden');setTimeout(()=>s.classList.add('opacity-100'),10)}else{s.classList.remove('opacity-100');setTimeout(()=>s.classList.add('hidden'),300)}}
-    function toggleMenu(){$('menu-container')?.classList.toggle('menu-open')}
-    window.addEventListener('nurStateSync',e=>renderDashboard(e.detail));
-    window.addEventListener('load',async()=>{streak();startUsage();initLiveGreetingEngine();renderDashboard(localState);await registerSW();updatePermissionUI();fetchDaily();if(localState.location.lat&&localState.location.lng)await applyLocation(localState.location.lat,localState.location.lng);else updateApiStatus('APIs: waiting for location');if(localState.permissions.notifications&&Notification.permission==='granted')scheduleLocalNotificationTimers();document.querySelectorAll('.reveal').forEach(e=>{if(e.getBoundingClientRect().top<innerHeight)e.classList.add('active')})});
-    setInterval(realtimeClock,1000);setInterval(()=>{fetchDaily();if(coords)fetchPrayerTimes()},15*60*1000);setInterval(()=>{if(Notification?.permission!==undefined)updatePermissionUI()},5000);
-    window.addEventListener('scroll',()=>document.querySelectorAll('.reveal').forEach(e=>{if(e.getBoundingClientRect().top<innerHeight-80)e.classList.add('active')}));
-    </script>
+
+        let localState = loadLocalState();
+
+        function saveLocalState() {
+            localStorage.setItem(NUR_STATE_KEY, JSON.stringify(localState));
+        }
+
+        function dayKey(d = new Date()) {
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
+
+        function touchDailyStreak() {
+            const today = dayKey();
+            const last = localState.streakCounter.lastActiveDate;
+            if (last === today) return;
+            if (!last) localState.streakCounter.currentStreak = 1;
+            else {
+                const a = new Date(last + 'T00:00:00');
+                const b = new Date(today + 'T00:00:00');
+                const diff = Math.round((b-a)/86400000);
+                localState.streakCounter.currentStreak = diff === 1 ? (localState.streakCounter.currentStreak || 0) + 1 : 1;
+            }
+            localState.streakCounter.bestStreak = Math.max(localState.streakCounter.bestStreak || 0, localState.streakCounter.currentStreak || 0);
+            localState.streakCounter.lastActiveDate = today;
+            saveLocalState();
+        }
+
+        window.NurCore = {
+            getSnapshot: () => localState,
+            initializeAlarms: (times) => { prayerAlarmsBuffer = { ...times }; },
+            unlockAudio: () => {},
+            triggerLogout: () => {},
+            triggerLogin: async () => ({ data: null, error: new Error('Accounts are disabled in local mode.') }),
+            triggerSignUp: async () => ({ data: null, error: new Error('Accounts are disabled in local mode.') })
+        };
+
+        function requestSystemNotificationAccess() {
+            return enableNotifications();
+        }
+
+        function toggleProfileModal(show) {
+            const modal = document.getElementById('profile-modal');
+            if (modal) modal.className = show ? 'fixed inset-0 bg-slate-900/50 backdrop-blur-md z-[999] flex items-center justify-center p-4' : 'fixed inset-0 bg-slate-900/50 backdrop-blur-md z-[999] hidden';
+        }
+
+        function openPermissionPanel() {
+            enableNotifications();
+            requestLocationPermission();
+        }
+
+        function switchGatewayMode() {}
+        function executeGatewayAuth() {}
+        function bypassAuthAsGuest() { unlockAppInterface('NUR User'); }
+
+        function unlockAppInterface(identityBadge = 'NUR User') {
+            const badge = document.getElementById('nav-user-badge');
+            if (badge) badge.innerText = 'LOCAL MODE';
+            const name = document.getElementById('prof-display-name');
+            const email = document.getElementById('prof-display-email');
+            if (name) name.innerText = 'NUR User';
+            if (email) email.innerText = 'Local device storage';
+            renderStateToDashboard(localState);
+        }
+
+        function terminateSession() { /* Accounts are intentionally disabled. */ }
+
+        function initLiveGreetingEngine() {
+            const hour = new Date().getHours();
+            let msg = "Assalamu Alaikum";
+            if(hour < 12) msg = "Sabah Al-Khair (Good Morning) | Assalamu Alaikum";
+            else if(hour < 17) msg = "Masa Al-Khair (Good Afternoon) | Assalamu Alaikum";
+            else msg = "Blessed Evening | Assalamu Alaikum";
+            
+            const greetText = document.getElementById('greeting-text');
+            if(greetText) greetText.innerText = msg;
+        }
+
+        async function updatePermissionIndicators() {
+            const bell = document.getElementById('system-bell-btn');
+            if (bell && 'Notification' in window) {
+                const granted = Notification.permission === 'granted';
+                bell.innerHTML = granted ? '<i class="fa-solid fa-bell text-emerald-500"></i>' : '<i class="fa-solid fa-bell"></i>';
+                localState.permissions.notifications = granted;
+            }
+            saveLocalState();
+            updatePermissionCard();
+        }
+
+        function updatePermissionCard() {
+            const card = document.getElementById('permission-card');
+            const status = document.getElementById('permission-status');
+            if (!card) return;
+            const loc = localState.permissions.location;
+            const notif = ('Notification' in window && Notification.permission === 'granted');
+            if (loc && notif) {
+                card.classList.add('hidden');
+                if (status) status.innerText = 'Location and notifications are enabled.';
+            } else {
+                card.classList.remove('hidden');
+                if (status) status.innerText = `Location: ${loc ? 'Enabled' : 'Not enabled'} • Notifications: ${notif ? 'Enabled' : 'Not enabled'}`;
+            }
+        }
+
+        async function enableNotifications() {
+            if (!('Notification' in window)) {
+                alert('This browser does not support web notifications.');
+                return false;
+            }
+            try {
+                const permission = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
+                localState.permissions.notifications = permission === 'granted';
+                saveLocalState();
+                updatePermissionIndicators();
+                if (permission === 'granted') {
+                    await fetchDailyContent(true);
+                    await showNURNotification('NUR Notifications Enabled', 'Salah, Daily Quran Ayah and Daily Hadith notifications are enabled.', 'system');
+                    await notifyDailyContent(true);
+                }
+                return permission === 'granted';
+            } catch (e) { console.error(e); return false; }
+        }
+
+        async function requestLocationPermission() {
+            if (!navigator.geolocation) {
+                alert('Geolocation is not supported by this browser.');
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                () => { updatePermissionIndicators(); },
+                (err) => {
+                    console.warn('[NUR] Location permission/status:', err.message);
+                    updatePermissionIndicators();
+                },
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+            );
+            fetchLiveLocationData();
+        }
+
+        function renderStateToDashboard(state) {
+            if (!state) return;
+
+            if(state.readingHistory) {
+                document.querySelectorAll('#db-quran-ayahs').forEach(el => {
+                    el.innerHTML = `${state.readingHistory.totalAyahsRead || 0} <span class="text-xs text-slate-400 font-medium">Ayahs</span>`;
+                });
+                const lastSurahString = state.readingHistory.lastSurahName ? `آخری بار پڑھا گیا: ${state.readingHistory.lastSurahName}` : 'آخری بار پڑھا گیا: ابھی تک نہیں';
+                document.querySelectorAll('#db-last-surah').forEach(el => { el.innerText = lastSurahString; });
+                const quickResumeText = document.getElementById('quick-resume-text');
+                if(quickResumeText) quickResumeText.innerText = lastSurahString;
+            }
+
+            if(state.hadithState) {
+                document.querySelectorAll('#db-hadith-count').forEach(el => {
+                    el.innerHTML = `${state.hadithState.totalHadithRead || 0} <span class="text-xs text-slate-400 font-medium">Read</span>`;
+                });
+                document.querySelectorAll('#db-last-hadith').forEach(el => {
+                    el.innerText = state.hadithState.lastBookName ? `کتاب: ${state.hadithState.lastBookName}` : 'کتاب: کوئی لاگ نہیں';
+                });
+            }
+
+            if(state.tasbeehAnalytics) {
+                document.querySelectorAll('#db-tasbeeh-total').forEach(el => { el.innerText = state.tasbeehAnalytics.totalCounts || 0; });
+                document.querySelectorAll('#db-tasbeeh-goals').forEach(el => { el.innerText = `${state.tasbeehAnalytics.dailyGoalsCompleted || 0} Goals`; });
+            }
+
+            if(state.appUsage) {
+                document.querySelectorAll('#db-time-spent').forEach(el => { el.innerText = state.appUsage.totalTimeSpent || 0; });
+            }
+
+            if(state.streakCounter) {
+                const activeStreak = state.streakCounter.currentStreak || 1;
+                const streakVal = document.getElementById('prof-streak-val');
+                if(streakVal) streakVal.innerText = `${activeStreak} ${activeStreak > 1 ? 'Days' : 'Day'}`;
+            }
+
+            const todayStr = new Date().toDateString();
+            const todayPrayers = state.prayerHistory ? state.prayerHistory[todayStr] : null;
+            let doneCount = 0;
+            const prayerOrder = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+
+            prayerOrder.forEach(prayer => {
+                const dot = document.querySelector(`[data-prayer="${prayer}"]`);
+                if(dot) {
+                    if (todayPrayers && todayPrayers[prayer]) {
+                        dot.className = "w-2.5 h-2.5 rounded-full bg-blue-500 shadow-sm transition-colors duration-300";
+                        doneCount++;
+                    } else {
+                        dot.className = "w-2.5 h-2.5 rounded-full bg-slate-200 transition-colors duration-300";
+                    }
+                }
+            });
+            document.querySelectorAll('#db-prayers-count').forEach(el => { el.innerText = `${doneCount} / 5`; });
+        }
+
+        setInterval(() => {
+            const clock = document.getElementById('clock');
+            const now = new Date();
+            if(clock) clock.innerText = now.toLocaleTimeString('en-US', { hour12: false });
+            calculateRealtimeCountdownLoop();
+            checkAndTriggerBackgroundAlarms(now);
+        }, 1000);
+
+        setInterval(() => {
+            fetchDailyContent(false);
+            notifyDailyContent(false);
+        }, 60000);
+
+        // REALTIME GEOLOCATION ENGINE
+        async function fetchLiveLocationData() {
+            const locationEl = document.getElementById('location');
+            if (!navigator.geolocation) {
+                if (locationEl) locationEl.innerText = 'Location unavailable';
+                return;
+            }
+
+            if (locationWatchId !== null) navigator.geolocation.clearWatch(locationWatchId);
+            locationWatchId = navigator.geolocation.watchPosition(async (pos) => {
+                currentCoordinates = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                localState.permissions.location = true;
+                saveLocalState();
+                updatePermissionCard();
+                try {
+                    const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${currentCoordinates.lat}&longitude=${currentCoordinates.lng}&localityLanguage=en`;
+                    const res = await fetch(url, { cache: 'no-store' });
+                    const data = await res.json();
+                    if (locationEl) locationEl.innerText = `${data.city || data.locality || 'Current Location'}, ${data.countryCode || ''}`;
+                } catch (_) {
+                    if (locationEl) locationEl.innerText = 'GPS location active';
+                }
+                const key = `${currentCoordinates.lat.toFixed(3)},${currentCoordinates.lng.toFixed(3)}-${dayKey()}`;
+                if (key !== lastPrayerFetchKey) {
+                    lastPrayerFetchKey = key;
+                    await setupLivePrayerAlarms(currentCoordinates.lat, currentCoordinates.lng);
+                }
+            }, (error) => {
+                localState.permissions.location = false;
+                saveLocalState();
+                updatePermissionCard();
+                if (locationEl) locationEl.innerText = error.code === 1 ? 'Location permission required' : 'Waiting for GPS…';
+                updatePermissionIndicators();
+            }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+        }
+
+        async function setupLivePrayerAlarms(lat, lng) {
+            try {
+                const now = new Date();
+                const date = `${String(now.getDate()).padStart(2,'0')}-${String(now.getMonth()+1).padStart(2,'0')}-${now.getFullYear()}`;
+                const url = `https://api.aladhan.com/v1/timings/${date}?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&method=1&school=1&iso8601=false`;
+                const res = await fetch(url, { cache: 'no-store' });
+                const data = await res.json();
+                if (data && data.data && data.data.timings) {
+                    const t = data.data.timings;
+                    prayerAlarmsBuffer = { Fajr: t.Fajr, Dhuhr: t.Dhuhr, Asr: t.Asr, Maghrib: t.Maghrib, Isha: t.Isha };
+                    
+                    const hijriDate = document.getElementById('live-hijri-date');
+                    const gregDate = document.getElementById('live-gregorian-date');
+                    const islamEvent = document.getElementById('live-islamic-event');
+
+                    if(hijriDate) hijriDate.innerText = `${data.data.date.hijri.day} ${data.data.date.hijri.month.en} ${data.data.date.hijri.year} AH`;
+                    if(gregDate) gregDate.innerText = data.data.date.gregorian.date;
+                    if(islamEvent && data.data.date.hijri.holidays.length > 0) {
+                        islamEvent.innerText = data.data.date.hijri.holidays.join(', ');
+                    }
+
+                    for(const key in prayerAlarmsBuffer) {
+                        const cell = document.querySelector(`[data-timetable-p="${key}"] h5`);
+                        if(cell) cell.innerText = prayerAlarmsBuffer[key];
+                    }
+
+                    if(window.NurCore && typeof window.NurCore.initializeAlarms === 'function') {
+                        window.NurCore.initializeAlarms(prayerAlarmsBuffer);
+                    }
+
+                    if(navigator.serviceWorker && navigator.serviceWorker.controller) {
+                        navigator.serviceWorker.controller.postMessage({
+                            type: 'SYNC_PRAYER_TIMES',
+                            times: prayerAlarmsBuffer
+                        });
+                    }
+                }
+            } catch (err) { console.error("Timetable Sync Error:", err); }
+        }
+
+        function calculateRealtimeCountdownLoop() {
+            if(Object.keys(prayerAlarmsBuffer).length === 0) return;
+            const now = new Date();
+            const prayerOrder = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+            let currentPrayer = "Isha";
+            let nextPrayer = "Fajr";
+            let targetTimeString = "";
+
+            const timeToMin = (tStr) => {
+                const parts = tStr.split(':');
+                return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+            };
+            const currentMin = now.getHours() * 60 + now.getMinutes();
+
+            for(let i=0; i<prayerOrder.length; i++) {
+                const pMin = timeToMin(prayerAlarmsBuffer[prayerOrder[i]]);
+                if(currentMin >= pMin) {
+                    currentPrayer = prayerOrder[i];
+                    nextPrayer = prayerOrder[(i + 1) % prayerOrder.length];
+                }
+            }
+
+            const liveCurr = document.getElementById('live-current-prayer');
+            const liveNextName = document.getElementById('live-next-prayer-name');
+            const liveNextTime = document.getElementById('live-next-prayer-time');
+            const liveCountdown = document.getElementById('live-countdown-timer');
+
+            if(liveCurr) liveCurr.innerText = currentPrayer;
+            if(liveNextName) liveNextName.innerText = nextPrayer;
+            
+            targetTimeString = prayerAlarmsBuffer[nextPrayer];
+            if(liveNextTime) liveNextTime.innerText = targetTimeString;
+
+            let targetDate = new Date();
+            const targetParts = targetTimeString.split(':');
+            targetDate.setHours(parseInt(targetParts[0]), parseInt(targetParts[1]), 0);
+            
+            if(nextPrayer === 'Fajr' && currentPrayer === 'Isha') {
+                targetDate.setDate(targetDate.getDate() + 1);
+            }
+
+            let diff = targetDate - now;
+            if (diff < 0) diff = 0;
+
+            const h = Math.floor(diff / 3600000).toString().padStart(2, '0');
+            const m = Math.floor((diff % 3600000) / 60000).toString().padStart(2, '0');
+            const s = Math.floor((diff % 60000) / 1000).toString().padStart(2, '0');
+            
+            if(liveCountdown) liveCountdown.innerText = `${h}:${m}:${s}`;
+            
+            document.querySelectorAll('#prayer-timetable-row > div').forEach(el => el.classList.remove('bg-emerald-500/10', 'border-emerald-500/30'));
+            const activeCell = document.querySelector(`[data-timetable-p="${currentPrayer}"]`);
+            if(activeCell) activeCell.classList.add('bg-emerald-500/10', 'border-emerald-500/30');
+        }
+
+        // Realtime Foreground Alarm Trigger System (Namaz Alert Engine)
+        function checkAndTriggerBackgroundAlarms(now) {
+            if(Object.keys(prayerAlarmsBuffer).length === 0) return;
+            const currentTimeStr = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+            
+            for(const prayer in prayerAlarmsBuffer) {
+                if(prayerAlarmsBuffer[prayer] === currentTimeStr && lastNotifiedPrayer !== prayer) {
+                    lastNotifiedPrayer = prayer;
+                    triggerAzanAlarmCore(prayer);
+                }
+            }
+        }
+
+        async function triggerAzanAlarmCore(prayerName) {
+            if (Notification.permission === 'granted') {
+                await showNURNotification(`NUR — ${prayerName} Prayer`, `حی علی الصلاة — It is time for ${prayerName} Salah.`, `prayer-${prayerName.toLowerCase()}`);
+            }
+
+            if(!backgroundAzanAudio) {
+                backgroundAzanAudio = new Audio('azan.mp3');
+            }
+            backgroundAzanAudio.play().catch(e => console.log("Audio waiting for user click interaction vector."));
+        }
+
+        // DAILY CONTENT ENGINE — live API, deterministic per day, cached only after success
+        function dailyAyahNumber() {
+            const seed = dayKey().split('-').join('');
+            let n = 0;
+            for (const ch of seed) n = (n * 31 + ch.charCodeAt(0)) % 6236;
+            return n + 1;
+        }
+
+        async function fetchJSON(url, timeout = 12000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeout);
+            try {
+                const res = await fetch(url, { cache: 'no-store', signal: controller.signal, headers: { 'Accept': 'application/json' } });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return await res.json();
+            } finally { clearTimeout(timer); }
+        }
+
+        async function fetchDailyContent(forceRefresh = false) {
+            const today = dayKey();
+            const cached = JSON.parse(localStorage.getItem(NUR_DAILY_KEY) || 'null');
+            if (!forceRefresh && cached?.date === today && cached?.ayah?.arabic && cached?.hadith?.arabic) {
+                dailyContent = cached;
+                renderDailyContent(dailyContent);
+                return dailyContent;
+            }
+
+            const ayahNo = dailyAyahNumber();
+            const ayahPromise = fetchJSON(`https://api.alquran.cloud/v1/ayah/${ayahNo}/editions/quran-uthmani,en.sahih,ur.jalandhry`);
+            const hadithPromise = fetchJSON('https://randomhadith.com/api');
+
+            const [ayahResult, hadithResult] = await Promise.allSettled([ayahPromise, hadithPromise]);
+            let next = cached?.date === today ? cached : { date: today };
+
+            if (ayahResult.status === 'fulfilled' && ayahResult.value?.data) {
+                const d = ayahResult.value.data;
+                next.ayah = {
+                    arabic: d[0]?.text || '',
+                    english: d[1]?.text || '',
+                    urdu: d[2]?.text || '',
+                    reference: `${d[0]?.surah?.englishName || d[0]?.surah?.name || 'Quran'} : ${d[0]?.numberInSurah || ''}`,
+                    number: d[0]?.number || ayahNo
+                };
+            }
+
+            if (hadithResult.status === 'fulfilled' && hadithResult.value?.text_ar) {
+                const h = hadithResult.value;
+                next.hadith = {
+                    arabic: h.text_ar || '',
+                    english: h.text_en || '',
+                    urdu: h.text_ur || '',
+                    reference: `${h.book || 'Hadith'} — Hadith ${h.hadith_no || h.id || ''}`,
+                    chapter: h.chapter_name_en || '',
+                    id: h.id || null
+                };
+            }
+
+            if (!next.ayah) {
+                const en = document.getElementById('ayah-english-node');
+                const ur = document.getElementById('ayah-urdu-node');
+                const ref = document.getElementById('ayah-reference-node');
+                if (en) en.innerText = 'Live Quran source is temporarily unavailable. Tap the bell/refresh or reconnect and try again.';
+                if (ur) ur.innerText = 'لائیو قرآن API عارضی طور پر دستیاب نہیں۔ دوبارہ کوشش کریں۔';
+                if (ref) ref.innerText = 'LIVE SOURCE OFFLINE';
+            }
+            if (!next.hadith) {
+                const en = document.getElementById('hadith-english-node');
+                const ur = document.getElementById('hadith-urdu-node');
+                const ref = document.getElementById('hadith-reference-node');
+                if (en) en.innerText = 'Live Hadith source is temporarily unavailable. Reconnect and try again.';
+                if (ur) ur.innerText = 'لائیو حدیث API عارضی طور پر دستیاب نہیں۔ دوبارہ کوشش کریں۔';
+                if (ref) ref.innerText = 'LIVE SOURCE OFFLINE';
+            }
+
+            if (next.ayah || next.hadith) {
+                dailyContent = next;
+                localStorage.setItem(NUR_DAILY_KEY, JSON.stringify(next));
+                renderDailyContent(next);
+                touchDailyStreak();
+            } else if (cached) {
+                dailyContent = cached;
+                renderDailyContent(cached);
+            }
+
+            return dailyContent;
+        }
+
+        function renderDailyContent(content) {
+            if (content?.ayah) {
+                const a = content.ayah;
+                const ar = document.getElementById('ayah-arabic-node');
+                const en = document.getElementById('ayah-english-node');
+                const ur = document.getElementById('ayah-urdu-node');
+                const ref = document.getElementById('ayah-reference-node');
+                if (ar) ar.innerText = a.arabic || 'Live Ayah unavailable';
+                if (en) en.innerText = a.english || 'Live English translation unavailable';
+                if (ur) ur.innerText = a.urdu || 'اردو ترجمہ دستیاب نہیں ہے';
+                if (ref) ref.innerText = a.reference || 'QURAN';
+            }
+            if (content?.hadith) {
+                const h = content.hadith;
+                const ar = document.getElementById('hadith-arabic-node');
+                const en = document.getElementById('hadith-english-node');
+                const ur = document.getElementById('hadith-urdu-node');
+                const ref = document.getElementById('hadith-reference-node');
+                if (ar) ar.innerText = h.arabic || 'Live Hadith unavailable';
+                if (en) en.innerText = h.english || 'Live English translation unavailable';
+                if (ur) ur.innerText = h.urdu || 'اردو ترجمہ اس روایت کے لیے دستیاب نہیں ہے';
+                if (ref) ref.innerText = h.reference || 'HADITH';
+            }
+        }
+
+        async function showNURNotification(title, body, tag = 'nur') {
+            if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+            try {
+                const reg = await navigator.serviceWorker.ready;
+                await reg.showNotification(title, {
+                    body,
+                    icon: './logo.png',
+                    badge: './logo.png',
+                    tag,
+                    renotify: true,
+                    data: { url: './nur.html', type: tag }
+                });
+                return true;
+            } catch (e) {
+                console.warn('[NUR] showNotification failed', e);
+                return false;
+            }
+        }
+
+        async function notifyDailyContent(force = false) {
+            if (!dailyContent || !localState.permissions.notifications || Notification.permission !== 'granted') return;
+            const today = dayKey();
+            const state = JSON.parse(localStorage.getItem(NUR_NOTIF_KEY) || '{}');
+            if (force || state.ayahDay !== today) {
+                if (dailyContent.ayah?.english) {
+                    await showNURNotification('NUR — Ayah of the Day', `${dailyContent.ayah.reference}: ${dailyContent.ayah.english}`, 'daily-ayah');
+                    state.ayahDay = today;
+                }
+            }
+            if (force || state.hadithDay !== today) {
+                if (dailyContent.hadith?.english) {
+                    await showNURNotification('NUR — Hadith of the Day', `${dailyContent.hadith.reference}: ${dailyContent.hadith.english}`, 'daily-hadith');
+                    state.hadithDay = today;
+                }
+            }
+            localStorage.setItem(NUR_NOTIF_KEY, JSON.stringify(state));
+        }
+
+        function triggerDailyContentNotifications() { notifyDailyContent(false); }
+
+        async function copyContentData(type) {
+            const node = document.getElementById(type === 'ayah' ? 'ayah-arabic-node' : 'hadith-arabic-node');
+            const text = node?.innerText || '';
+            try { await navigator.clipboard.writeText(text); alert('Copied.'); } catch (_) { alert('Copy is unavailable in this browser.'); }
+        }
+
+        async function shareContentData(type) {
+            const ar = document.getElementById(type === 'ayah' ? 'ayah-arabic-node' : 'hadith-arabic-node')?.innerText || '';
+            const ur = document.getElementById(type === 'ayah' ? 'ayah-urdu-node' : 'hadith-urdu-node')?.innerText || '';
+            const ref = document.getElementById(type === 'ayah' ? 'ayah-reference-node' : 'hadith-reference-node')?.innerText || '';
+            const text = `${ar}\n${ur}\n${ref}`;
+            if (navigator.share) { try { await navigator.share({ title: `NUR — ${type}`, text }); } catch (_) {} }
+            else { try { await navigator.clipboard.writeText(text); alert('Content copied for sharing.'); } catch (_) {} }
+        }
+
+        function bookmarkContentData(type) {
+            const key = type === 'ayah' ? 'ayah' : 'hadith';
+            const ref = document.getElementById(type === 'ayah' ? 'ayah-reference-node' : 'hadith-reference-node')?.innerText || '';
+            if (!ref) return;
+            localState.bookmarks[key] = localState.bookmarks[key] || [];
+            if (!localState.bookmarks[key].includes(ref)) localState.bookmarks[key].push(ref);
+            touchDailyStreak();
+            saveLocalState();
+            alert('Saved to local bookmarks.');
+        }
+
+        function toggleSidebar(open) {
+            const side = document.getElementById('sidebar');
+            if(!side) return;
+            if(open) {
+                side.classList.remove('hidden');
+                setTimeout(() => side.classList.add('opacity-100'), 10);
+            } else {
+                side.classList.remove('opacity-100');
+                setTimeout(() => side.classList.add('hidden'), 300);
+            }
+        }
+
+        window.addEventListener('scroll', () => {
+            document.querySelectorAll(".reveal").forEach((el) => {
+                if (el.getBoundingClientRect().top < window.innerHeight - 80) el.classList.add("active");
+            });
+        });
+
+        function toggleMenu() { 
+            const menu = document.getElementById('menu-container');
+            if(menu) menu.classList.toggle('menu-open'); 
+        }
+</script>
+
 </body>
 </html>
+
