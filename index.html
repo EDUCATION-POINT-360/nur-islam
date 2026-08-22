@@ -464,9 +464,16 @@
 
     <!-- Core Pipeline Scripts Binding Interface -->
     <script>
-        const NUR_STATE_KEY = 'nur_local_state_v4';
-        const NUR_DAILY_KEY = 'nur_daily_content_v4';
-        const NUR_NOTIF_KEY = 'nur_notification_state_v4';
+        
+        /* =========================================================
+           NUR LOCAL DATA HUB
+           One local store shared by index + other NUR pages.
+           No account / Supabase / cloud database.
+           ========================================================= */
+        const NUR_STATE_KEY = 'nur_local_state_v5';
+        const NUR_DAILY_KEY = 'nur_daily_content_v5';
+        const NUR_NOTIF_KEY = 'nur_notification_state_v5';
+
         let prayerAlarmsBuffer = {};
         let backgroundAzanAudio = null;
         let lastNotifiedPrayer = '';
@@ -477,48 +484,324 @@
 
         const defaultState = {
             user: { authenticated: false, name: 'NUR User' },
-            readingHistory: { totalAyahsRead: 0, lastSurahName: '' },
-            hadithState: { totalHadithRead: 0, lastBookName: '' },
-            tasbeehAnalytics: { totalCounts: 0, dailyGoalsCompleted: 0 },
-            appUsage: { totalTimeSpent: '0 min' },
-            streakCounter: { currentStreak: 0, bestStreak: 0, lastActiveDate: '' },
+
+            readingHistory: {
+                totalAyahsRead: 0,
+                lastSurahName: '',
+                items: []
+            },
+
+            hadithState: {
+                totalHadithRead: 0,
+                lastBookName: '',
+                items: []
+            },
+
+            tasbeehAnalytics: {
+                totalCounts: 0,
+                dailyGoalsCompleted: 0,
+                items: []
+            },
+
             prayerHistory: {},
-            bookmarks: { ayah: [], hadith: [] },
-            permissions: { location: false, notifications: false }
+
+            iftarHistory: {},
+
+            activityHistory: [],
+
+            bookmarks: {
+                ayah: [],
+                hadith: []
+            },
+
+            appUsage: {
+                totalTimeSpent: '0 min',
+                totalSeconds: 0
+            },
+
+            streakCounter: {
+                currentStreak: 0,
+                bestStreak: 0,
+                lastActiveDate: ''
+            },
+
+            permissions: {
+                location: false,
+                notifications: false
+            },
+
+            location: {
+                lat: null,
+                lng: null,
+                city: '',
+                country: '',
+                updatedAt: null
+            },
+
+            prayerTimings: {
+                date: '',
+                coordinates: null,
+                times: {}
+            }
         };
 
+        function cloneDefaultState() {
+            return JSON.parse(JSON.stringify(defaultState));
+        }
+
+        function mergeState(base, incoming) {
+            if (!incoming || typeof incoming !== 'object') return base;
+
+            Object.keys(incoming).forEach(key => {
+                const value = incoming[key];
+
+                if (
+                    value &&
+                    typeof value === 'object' &&
+                    !Array.isArray(value) &&
+                    base[key] &&
+                    typeof base[key] === 'object' &&
+                    !Array.isArray(base[key])
+                ) {
+                    base[key] = mergeState(base[key], value);
+                } else {
+                    base[key] = value;
+                }
+            });
+
+            return base;
+        }
+
         function loadLocalState() {
-            try { return { ...defaultState, ...(JSON.parse(localStorage.getItem(NUR_STATE_KEY) || '{}')) }; }
-            catch (_) { return structuredClone(defaultState); }
+            try {
+                const current = JSON.parse(
+                    localStorage.getItem(NUR_STATE_KEY) || 'null'
+                );
+
+                /* Migrate the previous NUR v4 store automatically. */
+                const old = JSON.parse(
+                    localStorage.getItem('nur_local_state_v4') || 'null'
+                );
+
+                return mergeState(
+                    mergeState(cloneDefaultState(), old || {}),
+                    current || {}
+                );
+            } catch (_) {
+                return cloneDefaultState();
+            }
         }
 
         let localState = loadLocalState();
 
         function saveLocalState() {
-            localStorage.setItem(NUR_STATE_KEY, JSON.stringify(localState));
+            localStorage.setItem(
+                NUR_STATE_KEY,
+                JSON.stringify(localState)
+            );
+
+            /* Notify other open NUR pages/tabs. */
+            window.dispatchEvent(
+                new CustomEvent('nurLocalStateChanged', {
+                    detail: localState
+                })
+            );
         }
 
         function dayKey(d = new Date()) {
-            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+            return [
+                d.getFullYear(),
+                String(d.getMonth() + 1).padStart(2, '0'),
+                String(d.getDate()).padStart(2, '0')
+            ].join('-');
         }
 
         function touchDailyStreak() {
             const today = dayKey();
             const last = localState.streakCounter.lastActiveDate;
+
             if (last === today) return;
-            if (!last) localState.streakCounter.currentStreak = 1;
-            else {
+
+            if (!last) {
+                localState.streakCounter.currentStreak = 1;
+            } else {
                 const a = new Date(last + 'T00:00:00');
                 const b = new Date(today + 'T00:00:00');
-                const diff = Math.round((b-a)/86400000);
-                localState.streakCounter.currentStreak = diff === 1 ? (localState.streakCounter.currentStreak || 0) + 1 : 1;
+                const diff = Math.round((b - a) / 86400000);
+
+                localState.streakCounter.currentStreak =
+                    diff === 1
+                        ? (localState.streakCounter.currentStreak || 0) + 1
+                        : 1;
             }
-            localState.streakCounter.bestStreak = Math.max(localState.streakCounter.bestStreak || 0, localState.streakCounter.currentStreak || 0);
+
+            localState.streakCounter.bestStreak = Math.max(
+                localState.streakCounter.bestStreak || 0,
+                localState.streakCounter.currentStreak || 0
+            );
+
             localState.streakCounter.lastActiveDate = today;
+
             saveLocalState();
         }
 
-        window.NurCore = {
+        function pushActivity(type, payload = {}) {
+            localState.activityHistory = Array.isArray(
+                localState.activityHistory
+            )
+                ? localState.activityHistory
+                : [];
+
+            localState.activityHistory.unshift({
+                type,
+                date: dayKey(),
+                timestamp: new Date().toISOString(),
+                ...payload
+            });
+
+            /* Keep local history bounded and fast. */
+            if (localState.activityHistory.length > 1000) {
+                localState.activityHistory.length = 1000;
+            }
+
+            touchDailyStreak();
+            saveLocalState();
+        }
+
+        function recordQuranRead(data = {}) {
+            const item = {
+                date: dayKey(),
+                timestamp: new Date().toISOString(),
+                surah: data.surah || data.surahName || '',
+                ayah: data.ayah || data.ayahNo || data.number || null,
+                reference: data.reference || '',
+                ...data
+            };
+
+            localState.readingHistory.items.push(item);
+            localState.readingHistory.totalAyahsRead =
+                localState.readingHistory.items.length;
+            localState.readingHistory.lastSurahName =
+                item.surah || localState.readingHistory.lastSurahName;
+
+            pushActivity('quran', item);
+        }
+
+        function recordHadithRead(data = {}) {
+            const item = {
+                date: dayKey(),
+                timestamp: new Date().toISOString(),
+                book: data.book || data.bookName || 'Sahih al-Bukhari',
+                reference: data.reference || '',
+                id: data.id || data.hadithNo || null,
+                ...data
+            };
+
+            localState.hadithState.items.push(item);
+            localState.hadithState.totalHadithRead =
+                localState.hadithState.items.length;
+            localState.hadithState.lastBookName =
+                item.book || localState.hadithState.lastBookName;
+
+            pushActivity('hadith', item);
+        }
+
+        function recordTasbeeh(count = 1, goalCompleted = false, meta = {}) {
+            const item = {
+                date: dayKey(),
+                timestamp: new Date().toISOString(),
+                count: Number(count) || 0,
+                goalCompleted: Boolean(goalCompleted),
+                ...meta
+            };
+
+            localState.tasbeehAnalytics.items.push(item);
+            localState.tasbeehAnalytics.totalCounts =
+                localState.tasbeehAnalytics.items.reduce(
+                    (sum, x) => sum + (Number(x.count) || 0),
+                    0
+                );
+
+            localState.tasbeehAnalytics.dailyGoalsCompleted =
+                localState.tasbeehAnalytics.items.filter(
+                    x => x.goalCompleted
+                ).length;
+
+            pushActivity('tasbeeh', item);
+        }
+
+        function recordPrayer(prayer, done = true, extra = {}) {
+            const p = String(prayer || '').trim();
+
+            if (!p) return;
+
+            const key = dayKey();
+
+            if (!localState.prayerHistory[key]) {
+                localState.prayerHistory[key] = {};
+            }
+
+            localState.prayerHistory[key][p] = Boolean(done);
+
+            pushActivity('prayer', {
+                prayer: p,
+                done: Boolean(done),
+                ...extra
+            });
+        }
+
+        function recordIftar(data = {}) {
+            const item = {
+                date: dayKey(),
+                timestamp: new Date().toISOString(),
+                ...data
+            };
+
+            localState.iftarHistory[dayKey()] = item;
+
+            pushActivity('iftar', item);
+        }
+
+        /*
+         * Public bridge.
+         * Other NUR HTML files can call:
+         *
+         * window.NURHistory.recordQuran(...)
+         * window.NURHistory.recordHadith(...)
+         * window.NURHistory.recordTasbeeh(...)
+         * window.NURHistory.recordPrayer(...)
+         * window.NURHistory.recordIftar(...)
+         */
+        window.NURHistory = {
+            getState: () => localState,
+            save: saveLocalState,
+            touchStreak: touchDailyStreak,
+            recordQuran: recordQuranRead,
+            recordHadith: recordHadithRead,
+            recordTasbeeh,
+            recordPrayer,
+            recordIftar,
+            activity: pushActivity
+        };
+
+        /* Same-origin tabs/pages stay synchronized. */
+        window.addEventListener('storage', event => {
+            if (
+                event.key !== NUR_STATE_KEY ||
+                !event.newValue
+            ) return;
+
+            try {
+                localState = mergeState(
+                    cloneDefaultState(),
+                    JSON.parse(event.newValue)
+                );
+
+                renderStateToDashboard(localState);
+            } catch (_) {}
+        });
+
+window.NurCore = {
             getSnapshot: () => localState,
             initializeAlarms: (times) => { prayerAlarmsBuffer = { ...times }; },
             unlockAudio: () => {},
@@ -666,7 +949,7 @@
                 if(streakVal) streakVal.innerText = `${activeStreak} ${activeStreak > 1 ? 'Days' : 'Day'}`;
             }
 
-            const todayStr = new Date().toDateString();
+            const todayStr = dayKey();
             const todayPrayers = state.prayerHistory ? state.prayerHistory[todayStr] : null;
             let doneCount = 0;
             const prayerOrder = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
@@ -871,76 +1154,547 @@
             } finally { clearTimeout(timer); }
         }
 
-        async function fetchDailyContent(forceRefresh = false) {
+        
+        /*
+         * =========================================================
+         * REAL DAILY CONTENT
+         *
+         * Quran:
+         *   quranapi.pages.dev
+         *   No key, Arabic + English + Urdu.
+         *
+         * Hadith:
+         *   fawazahmed0/hadith-api via jsDelivr CDN.
+         *   Arabic + English + Urdu, no key.
+         *
+         * RandomHadith remains a secondary fallback only.
+         * No text is invented by NUR.
+         * =========================================================
+         */
+
+        const QURAN_PRIMARY = 'https://quranapi.pages.dev/api';
+        const QURAN_FALLBACK = 'https://api.alquran.cloud/v1';
+
+        const HADITH_CDN =
+            'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions';
+
+        const HADITH_FALLBACK =
+            'https://randomhadith.com/api';
+
+        async function fetchJSON(url, timeout = 15000) {
+            const controller = new AbortController();
+            const timer = setTimeout(
+                () => controller.abort(),
+                timeout
+            );
+
+            try {
+                const res = await fetch(url, {
+                    cache: 'no-store',
+                    signal: controller.signal,
+                    headers: {
+                        Accept: 'application/json'
+                    }
+                });
+
+                if (!res.ok) {
+                    throw new Error(
+                        `HTTP ${res.status} — ${url}`
+                    );
+                }
+
+                return await res.json();
+
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        function dailyAyahNumber() {
+            const seed = dayKey().replaceAll('-', '');
+            let n = 0;
+
+            for (const ch of seed) {
+                n =
+                    (n * 31 + ch.charCodeAt(0)) %
+                    6236;
+            }
+
+            return n + 1;
+        }
+
+        async function getQuranDaily() {
+
+            const globalAyah = dailyAyahNumber();
+
+            /*
+             * quranapi.pages.dev needs surah + ayah.
+             * Its surah list gives the total verse count.
+             */
+            try {
+
+                const surahs = await fetchJSON(
+                    `${QURAN_PRIMARY}/surah.json`
+                );
+
+                let remaining = globalAyah;
+                let surahNo = 1;
+                let ayahNo = 1;
+
+                for (
+                    let i = 0;
+                    i < surahs.length;
+                    i++
+                ) {
+
+                    const total =
+                        Number(surahs[i].totalAyah) || 0;
+
+                    if (remaining <= total) {
+
+                        surahNo =
+                            Number(surahs[i].surahNo) ||
+                            i + 1;
+
+                        ayahNo = remaining;
+
+                        break;
+                    }
+
+                    remaining -= total;
+                }
+
+                const d = await fetchJSON(
+                    `${QURAN_PRIMARY}/${surahNo}/${ayahNo}.json`
+                );
+
+                if (!d?.arabic1) {
+                    throw new Error(
+                        'Quran API returned incomplete data.'
+                    );
+                }
+
+                return {
+                    arabic: d.arabic1 || '',
+                    english: d.english || '',
+                    urdu: d.urdu || '',
+                    reference:
+                        `${d.surahName || 'Quran'} : ${d.ayahNo || ayahNo}`,
+                    number: globalAyah,
+                    surahNo,
+                    ayahNo
+                };
+
+            } catch (primaryError) {
+
+                console.warn(
+                    '[NUR] Primary Quran API failed:',
+                    primaryError
+                );
+
+                /*
+                 * Fallback to Al Quran Cloud.
+                 * This uses the global ayah number directly.
+                 */
+                const d = await fetchJSON(
+                    `${QURAN_FALLBACK}/ayah/${globalAyah}/editions/quran-uthmani,en.sahih,ur.jalandhry`
+                );
+
+                if (
+                    !d?.data ||
+                    !Array.isArray(d.data) ||
+                    !d.data[0]
+                ) {
+                    throw primaryError;
+                }
+
+                return {
+                    arabic: d.data[0]?.text || '',
+                    english: d.data[1]?.text || '',
+                    urdu: d.data[2]?.text || '',
+                    reference:
+                        `${d.data[0]?.surah?.englishName || 'Quran'} : ${d.data[0]?.numberInSurah || ''}`,
+                    number: globalAyah,
+                    surahNo:
+                        d.data[0]?.surah?.number || null,
+                    ayahNo:
+                        d.data[0]?.numberInSurah || null
+                };
+            }
+        }
+
+        function dailyHadithNumber() {
+
+            /*
+             * Sahih al-Bukhari has 7,563 numbered entries
+             * in this API's edition.
+             *
+             * The date selects a different real hadith each day.
+             */
+            const seed = dayKey().replaceAll('-', '');
+
+            let n = 0;
+
+            for (const ch of seed) {
+                n =
+                    (n * 33 + ch.charCodeAt(0)) %
+                    7563;
+            }
+
+            return n + 1;
+        }
+
+        function normalizeHadithResponse(data) {
+
+            if (!data) return null;
+
+            /*
+             * Single endpoint normally returns:
+             * { metadata, hadiths: [ ... ] }
+             */
+            if (
+                Array.isArray(data.hadiths) &&
+                data.hadiths[0]
+            ) {
+                return data.hadiths[0];
+            }
+
+            /*
+             * Some mirrors may return the object directly.
+             */
+            if (
+                data.text ||
+                data.hadithnumber
+            ) {
+                return data;
+            }
+
+            return null;
+        }
+
+        async function getHadithEdition(
+            edition,
+            number
+        ) {
+
+            const urls = [
+                `${HADITH_CDN}/${edition}/${number}.min.json`,
+                `${HADITH_CDN}/${edition}/${number}.json`
+            ];
+
+            let lastError = null;
+
+            for (const url of urls) {
+
+                try {
+                    return normalizeHadithResponse(
+                        await fetchJSON(url)
+                    );
+
+                } catch (error) {
+                    lastError = error;
+                }
+            }
+
+            throw lastError ||
+                new Error(
+                    `Unable to fetch ${edition}.`
+                );
+        }
+
+        async function getHadithDaily() {
+
+            const number =
+                dailyHadithNumber();
+
+            /*
+             * All three translations are fetched
+             * from the same hadith number.
+             */
+            try {
+
+                const results =
+                    await Promise.all([
+                        getHadithEdition(
+                            'ara-bukhari',
+                            number
+                        ),
+                        getHadithEdition(
+                            'eng-bukhari',
+                            number
+                        ),
+                        getHadithEdition(
+                            'urd-bukhari',
+                            number
+                        )
+                    ]);
+
+                const ar = results[0];
+                const en = results[1];
+                const ur = results[2];
+
+                if (
+                    !ar?.text &&
+                    !en?.text &&
+                    !ur?.text
+                ) {
+                    throw new Error(
+                        'Hadith API returned empty data.'
+                    );
+                }
+
+                return {
+                    arabic:
+                        ar?.text ||
+                        '',
+
+                    english:
+                        en?.text ||
+                        '',
+
+                    urdu:
+                        ur?.text ||
+                        '',
+
+                    reference:
+                        `Sahih al-Bukhari — Hadith ${number}`,
+
+                    book:
+                        'Sahih al-Bukhari',
+
+                    id:
+                        number
+                };
+
+            } catch (cdnError) {
+
+                console.warn(
+                    '[NUR] Hadith CDN failed:',
+                    cdnError
+                );
+
+                /*
+                 * Secondary live source.
+                 */
+                const h =
+                    await fetchJSON(
+                        HADITH_FALLBACK
+                    );
+
+                if (!h?.text_ar) {
+                    throw cdnError;
+                }
+
+                return {
+                    arabic:
+                        h.text_ar || '',
+
+                    english:
+                        h.text_en || '',
+
+                    urdu:
+                        h.text_ur || '',
+
+                    reference:
+                        `${h.book || 'Hadith'} — Hadith ${h.hadith_no || h.id || ''}`,
+
+                    book:
+                        h.book || 'Hadith',
+
+                    id:
+                        h.hadith_no ||
+                        h.id ||
+                        null
+                };
+            }
+        }
+
+        async function fetchDailyContent(
+            forceRefresh = false
+        ) {
+
             const today = dayKey();
-            const cached = JSON.parse(localStorage.getItem(NUR_DAILY_KEY) || 'null');
-            if (!forceRefresh && cached?.date === today && cached?.ayah?.arabic && cached?.hadith?.arabic) {
+
+            const cached =
+                JSON.parse(
+                    localStorage.getItem(
+                        NUR_DAILY_KEY
+                    ) || 'null'
+                );
+
+            if (
+                !forceRefresh &&
+                cached?.date === today &&
+                cached?.ayah?.arabic &&
+                cached?.hadith?.arabic
+            ) {
+
                 dailyContent = cached;
-                renderDailyContent(dailyContent);
+
+                renderDailyContent(
+                    dailyContent
+                );
+
                 return dailyContent;
             }
 
-            const ayahNo = dailyAyahNumber();
-            const ayahPromise = fetchJSON(`https://api.alquran.cloud/v1/ayah/${ayahNo}/editions/quran-uthmani,en.sahih,ur.jalandhry`);
-            const hadithPromise = fetchJSON('https://randomhadith.com/api');
+            /*
+             * Fetch Quran and Hadith independently.
+             * One API being offline must NEVER hide
+             * the other one.
+             */
+            const [
+                ayahResult,
+                hadithResult
+            ] = await Promise.allSettled([
+                getQuranDaily(),
+                getHadithDaily()
+            ]);
 
-            const [ayahResult, hadithResult] = await Promise.allSettled([ayahPromise, hadithPromise]);
-            let next = cached?.date === today ? cached : { date: today };
+            let next =
+                cached?.date === today
+                    ? cached
+                    : {
+                        date: today
+                    };
 
-            if (ayahResult.status === 'fulfilled' && ayahResult.value?.data) {
-                const d = ayahResult.value.data;
-                next.ayah = {
-                    arabic: d[0]?.text || '',
-                    english: d[1]?.text || '',
-                    urdu: d[2]?.text || '',
-                    reference: `${d[0]?.surah?.englishName || d[0]?.surah?.name || 'Quran'} : ${d[0]?.numberInSurah || ''}`,
-                    number: d[0]?.number || ayahNo
-                };
+            if (
+                ayahResult.status ===
+                    'fulfilled' &&
+                ayahResult.value?.arabic
+            ) {
+
+                next.ayah =
+                    ayahResult.value;
             }
 
-            if (hadithResult.status === 'fulfilled' && hadithResult.value?.text_ar) {
-                const h = hadithResult.value;
-                next.hadith = {
-                    arabic: h.text_ar || '',
-                    english: h.text_en || '',
-                    urdu: h.text_ur || '',
-                    reference: `${h.book || 'Hadith'} — Hadith ${h.hadith_no || h.id || ''}`,
-                    chapter: h.chapter_name_en || '',
-                    id: h.id || null
-                };
+            if (
+                hadithResult.status ===
+                    'fulfilled' &&
+                hadithResult.value?.arabic
+            ) {
+
+                next.hadith =
+                    hadithResult.value;
             }
 
-            if (!next.ayah) {
-                const en = document.getElementById('ayah-english-node');
-                const ur = document.getElementById('ayah-urdu-node');
-                const ref = document.getElementById('ayah-reference-node');
-                if (en) en.innerText = 'Live Quran source is temporarily unavailable. Tap the bell/refresh or reconnect and try again.';
-                if (ur) ur.innerText = 'لائیو قرآن API عارضی طور پر دستیاب نہیں۔ دوبارہ کوشش کریں۔';
-                if (ref) ref.innerText = 'LIVE SOURCE OFFLINE';
-            }
-            if (!next.hadith) {
-                const en = document.getElementById('hadith-english-node');
-                const ur = document.getElementById('hadith-urdu-node');
-                const ref = document.getElementById('hadith-reference-node');
-                if (en) en.innerText = 'Live Hadith source is temporarily unavailable. Reconnect and try again.';
-                if (ur) ur.innerText = 'لائیو حدیث API عارضی طور پر دستیاب نہیں۔ دوبارہ کوشش کریں۔';
-                if (ref) ref.innerText = 'LIVE SOURCE OFFLINE';
-            }
+            /*
+             * Never save an incomplete live object
+             * over a previously successful object.
+             */
+            if (
+                next.ayah ||
+                next.hadith
+            ) {
 
-            if (next.ayah || next.hadith) {
                 dailyContent = next;
-                localStorage.setItem(NUR_DAILY_KEY, JSON.stringify(next));
-                renderDailyContent(next);
+
+                localStorage.setItem(
+                    NUR_DAILY_KEY,
+                    JSON.stringify(next)
+                );
+
+                renderDailyContent(
+                    next
+                );
+
                 touchDailyStreak();
+
             } else if (cached) {
-                dailyContent = cached;
-                renderDailyContent(cached);
+
+                dailyContent =
+                    cached;
+
+                renderDailyContent(
+                    cached
+                );
+
+            } else {
+
+                renderDailyOfflineState();
+            }
+
+            /*
+             * If notifications are already allowed,
+             * update today's notification state.
+             */
+            if (
+                localState.permissions.notifications &&
+                Notification.permission === 'granted'
+            ) {
+                await notifyDailyContent(false);
             }
 
             return dailyContent;
         }
 
-        function renderDailyContent(content) {
+        function renderDailyOfflineState() {
+
+            const ayahEn =
+                document.getElementById(
+                    'ayah-english-node'
+                );
+
+            const ayahUr =
+                document.getElementById(
+                    'ayah-urdu-node'
+                );
+
+            const ayahRef =
+                document.getElementById(
+                    'ayah-reference-node'
+                );
+
+            const hadithAr =
+                document.getElementById(
+                    'hadith-arabic-node'
+                );
+
+            const hadithEn =
+                document.getElementById(
+                    'hadith-english-node'
+                );
+
+            const hadithUr =
+                document.getElementById(
+                    'hadith-urdu-node'
+                );
+
+            const hadithRef =
+                document.getElementById(
+                    'hadith-reference-node'
+                );
+
+            if (ayahEn)
+                ayahEn.innerText =
+                    'Live Quran source is temporarily unavailable. Please reconnect and retry.';
+
+            if (ayahUr)
+                ayahUr.innerText =
+                    'لائیو قرآن API عارضی طور پر دستیاب نہیں۔ دوبارہ کوشش کریں۔';
+
+            if (ayahRef)
+                ayahRef.innerText =
+                    'LIVE QURAN SOURCE OFFLINE';
+
+            if (hadithAr)
+                hadithAr.innerText =
+                    'لائیو حدیث حاصل نہیں ہو سکی۔';
+
+            if (hadithEn)
+                hadithEn.innerText =
+                    'Live Hadith source is temporarily unavailable. Please reconnect and retry.';
+
+            if (hadithUr)
+                hadithUr.innerText =
+                    'لائیو حدیث API عارضی طور پر دستیاب نہیں۔ دوبارہ کوشش کریں۔';
+
+            if (hadithRef)
+                hadithRef.innerText =
+                    'LIVE HADITH SOURCE OFFLINE';
+        }
+
+function renderDailyContent(content) {
             if (content?.ayah) {
                 const a = content.ayah;
                 const ar = document.getElementById('ayah-arabic-node');
@@ -984,26 +1738,75 @@
             }
         }
 
+        
         async function notifyDailyContent(force = false) {
-            if (!dailyContent || !localState.permissions.notifications || Notification.permission !== 'granted') return;
+
+            if (
+                !dailyContent ||
+                !localState.permissions.notifications ||
+                Notification.permission !== 'granted'
+            ) {
+                return;
+            }
+
             const today = dayKey();
-            const state = JSON.parse(localStorage.getItem(NUR_NOTIF_KEY) || '{}');
-            if (force || state.ayahDay !== today) {
-                if (dailyContent.ayah?.english) {
-                    await showNURNotification('NUR — Ayah of the Day', `${dailyContent.ayah.reference}: ${dailyContent.ayah.english}`, 'daily-ayah');
+
+            const state =
+                JSON.parse(
+                    localStorage.getItem(
+                        NUR_NOTIF_KEY
+                    ) || '{}'
+                );
+
+            if (
+                (force || state.ayahDay !== today) &&
+                dailyContent.ayah?.arabic
+            ) {
+
+                const body =
+                    `${dailyContent.ayah.reference}\n` +
+                    `${dailyContent.ayah.urdu || dailyContent.ayah.english || ''}`;
+
+                const sent =
+                    await showNURNotification(
+                        'NUR — Ayah of the Day',
+                        body,
+                        `daily-ayah-${today}`
+                    );
+
+                if (sent) {
                     state.ayahDay = today;
                 }
             }
-            if (force || state.hadithDay !== today) {
-                if (dailyContent.hadith?.english) {
-                    await showNURNotification('NUR — Hadith of the Day', `${dailyContent.hadith.reference}: ${dailyContent.hadith.english}`, 'daily-hadith');
+
+            if (
+                (force || state.hadithDay !== today) &&
+                dailyContent.hadith?.arabic
+            ) {
+
+                const body =
+                    `${dailyContent.hadith.reference}\n` +
+                    `${dailyContent.hadith.urdu || dailyContent.hadith.english || ''}`;
+
+                const sent =
+                    await showNURNotification(
+                        'NUR — Hadith of the Day',
+                        body,
+                        `daily-hadith-${today}`
+                    );
+
+                if (sent) {
                     state.hadithDay = today;
                 }
             }
-            localStorage.setItem(NUR_NOTIF_KEY, JSON.stringify(state));
+
+            localStorage.setItem(
+                NUR_NOTIF_KEY,
+                JSON.stringify(state)
+            );
         }
 
-        function triggerDailyContentNotifications() { notifyDailyContent(false); }
+function triggerDailyContentNotifications() { notifyDailyContent(false); }
 
         async function copyContentData(type) {
             const node = document.getElementById(type === 'ayah' ? 'ayah-arabic-node' : 'hadith-arabic-node');
@@ -1031,7 +1834,32 @@
             alert('Saved to local bookmarks.');
         }
 
-        function toggleSidebar(open) {
+        
+        async function retryRealtimeContent() {
+            const ref = document.getElementById('ayah-reference-node');
+            if (ref) ref.innerText = 'SYNCING LIVE SOURCE…';
+
+            try {
+                await fetchDailyContent(true);
+                if (typeof updateApiStatus === 'function') updateApiStatus('Live Quran + Hadith synced');
+            } catch (error) {
+                console.error('[NUR] Realtime content retry failed:', error);
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                fetchDailyContent(false);
+                if (currentCoordinates) {
+                    setupLivePrayerAlarms(
+                        currentCoordinates.lat,
+                        currentCoordinates.lng
+                    );
+                }
+            }
+        });
+
+function toggleSidebar(open) {
             const side = document.getElementById('sidebar');
             if(!side) return;
             if(open) {
@@ -1053,6 +1881,77 @@
             const menu = document.getElementById('menu-container');
             if(menu) menu.classList.toggle('menu-open'); 
         }
+
+        /* =========================================================
+           NUR APPLICATION STARTUP
+           ========================================================= */
+
+        window.addEventListener('load', async () => {
+
+            try {
+                touchDailyStreak();
+                initLiveGreetingEngine();
+                renderStateToDashboard(localState);
+                updatePermissionIndicators();
+                updatePermissionCard();
+
+                /*
+                 * Content fetch is safe on startup.
+                 * It does NOT request location or notification permission.
+                 */
+                await fetchDailyContent(false);
+
+                if (
+                    'Notification' in window &&
+                    Notification.permission === 'granted'
+                ) {
+                    localState.permissions.notifications = true;
+                    saveLocalState();
+                    await notifyDailyContent(false);
+                }
+
+                /*
+                 * Reconnect to GPS only after the user has
+                 * already granted it previously.
+                 */
+                if (
+                    localState.permissions.location &&
+                    navigator.geolocation
+                ) {
+                    fetchLiveLocationData();
+                }
+
+            } catch (error) {
+                console.error(
+                    '[NUR] Startup error:',
+                    error
+                );
+            }
+
+            /*
+             * Keep daily content fresh while NUR is open.
+             */
+            setInterval(() => {
+                fetchDailyContent(false);
+            }, 5 * 60 * 1000);
+
+            /*
+             * Keep notification permission state in sync.
+             */
+            setInterval(() => {
+                if (
+                    'Notification' in window
+                ) {
+                    localState.permissions.notifications =
+                        Notification.permission === 'granted';
+
+                    saveLocalState();
+                    updatePermissionIndicators();
+                }
+            }, 10000);
+
+        });
+
 </script>
 
 </body>
