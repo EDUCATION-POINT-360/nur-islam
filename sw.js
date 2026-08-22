@@ -1,26 +1,41 @@
 /* =========================================================
    NUR Islamic Project — Service Worker
-   No npm • No Node.js • No API key
+   Version: 2026-08-22
    ========================================================= */
 
-const CACHE_NAME = "nur-v2026-08-22";
+const CACHE_NAME = "nur-islamic-v2026-08-22";
 
-const STATIC_ASSETS = [
+const APP_FILES = [
     "./",
     "./nur.html",
     "./manifest.json"
 ];
 
+
 /* =========================================================
    INSTALL
    ========================================================= */
 
-self.addEventListener("install", (event) => {
+self.addEventListener("install", event => {
+
     event.waitUntil(
+
         caches.open(CACHE_NAME)
-            .then((cache) => cache.addAll(STATIC_ASSETS))
-            .then(() => self.skipWaiting())
+
+            .then(cache => {
+
+                return cache.addAll(APP_FILES);
+
+            })
+
+            .then(() => {
+
+                return self.skipWaiting();
+
+            })
+
     );
+
 });
 
 
@@ -28,16 +43,34 @@ self.addEventListener("install", (event) => {
    ACTIVATE
    ========================================================= */
 
-self.addEventListener("activate", (event) => {
+self.addEventListener("activate", event => {
+
     event.waitUntil(
-        caches.keys().then((keys) => {
-            return Promise.all(
-                keys
-                    .filter((key) => key !== CACHE_NAME)
-                    .map((key) => caches.delete(key))
-            );
-        }).then(() => self.clients.claim())
+
+        caches.keys()
+
+            .then(keys => {
+
+                return Promise.all(
+
+                    keys
+
+                        .filter(key => key !== CACHE_NAME)
+
+                        .map(key => caches.delete(key))
+
+                );
+
+            })
+
+            .then(() => {
+
+                return self.clients.claim();
+
+            })
+
     );
+
 });
 
 
@@ -45,7 +78,7 @@ self.addEventListener("activate", (event) => {
    FETCH
    ========================================================= */
 
-self.addEventListener("fetch", (event) => {
+self.addEventListener("fetch", event => {
 
     const request = event.request;
 
@@ -55,39 +88,53 @@ self.addEventListener("fetch", (event) => {
 
     const url = new URL(request.url);
 
+
     /*
-       Live APIs should always try the network first.
-    */
+     * LIVE API REQUESTS
+     *
+     * Always try the network first.
+     */
 
     const isLiveAPI =
         url.hostname.includes("aladhan.com") ||
         url.hostname.includes("alquran.cloud") ||
+        url.hostname.includes("randomhadith.com") ||
         url.hostname.includes("random-hadith");
+
 
     if (isLiveAPI) {
 
         event.respondWith(
+
             fetch(request, {
                 cache: "no-store"
-            }).catch(() => {
-                return caches.match(request);
             })
+
+            .catch(() => {
+
+                return caches.match(request);
+
+            })
+
         );
 
         return;
+
     }
 
 
     /*
-       Website files:
-       Network first → Cache fallback
-    */
+     * LOCAL WEBSITE FILES
+     *
+     * Network first.
+     * Cache fallback when offline.
+     */
 
     event.respondWith(
 
         fetch(request)
 
-            .then((response) => {
+            .then(response => {
 
                 if (
                     response &&
@@ -95,30 +142,45 @@ self.addEventListener("fetch", (event) => {
                     url.origin === self.location.origin
                 ) {
 
-                    const responseClone = response.clone();
+                    const copy = response.clone();
 
                     caches.open(CACHE_NAME)
-                        .then((cache) => {
-                            cache.put(request, responseClone);
+
+                        .then(cache => {
+
+                            cache.put(
+                                request,
+                                copy
+                            );
+
                         });
+
                 }
 
                 return response;
+
             })
 
             .catch(() => {
 
                 return caches.match(request)
-                    .then((cachedResponse) => {
 
-                        if (cachedResponse) {
-                            return cachedResponse;
+                    .then(cached => {
+
+                        if (cached) {
+                            return cached;
                         }
 
-                        return caches.match("./nur.html");
+                        return caches.match(
+                            "./nur.html"
+                        );
+
                     });
+
             })
+
     );
+
 });
 
 
@@ -126,24 +188,33 @@ self.addEventListener("fetch", (event) => {
    PUSH NOTIFICATION
    ========================================================= */
 
-self.addEventListener("push", (event) => {
+self.addEventListener("push", event => {
 
     let data = {};
+
 
     try {
 
         if (event.data) {
+
             data = event.data.json();
+
         }
 
-    } catch (error) {
+    }
+
+    catch (error) {
 
         data = {
+
             title: "NUR",
+
             body: event.data
                 ? event.data.text()
                 : "New Islamic reminder"
+
         };
+
     }
 
 
@@ -158,26 +229,29 @@ self.addEventListener("push", (event) => {
             data.body ||
             "New Islamic content is available.",
 
+
         icon:
             data.icon ||
             "./logo.png",
+
 
         badge:
             data.badge ||
             "./logo.png",
 
+
         tag:
             data.tag ||
             "nur-notification",
 
+
         renotify:
             Boolean(data.renotify),
+
 
         requireInteraction:
             Boolean(data.requireInteraction),
 
-        timestamp:
-            Date.now(),
 
         data: {
 
@@ -188,18 +262,24 @@ self.addEventListener("push", (event) => {
             type:
                 data.type ||
                 "general"
+
         }
+
     };
 
 
     event.waitUntil(
 
         self.registration.showNotification(
+
             title,
+
             options
+
         )
 
     );
+
 });
 
 
@@ -209,96 +289,121 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener(
     "notificationclick",
-    (event) => {
+    event => {
 
         event.notification.close();
 
 
         const target =
-            event.notification?.data?.url ||
-            "./nur.html";
+            event.notification &&
+            event.notification.data &&
+            event.notification.data.url
+
+                ? event.notification.data.url
+
+                : "./nur.html";
 
 
         event.waitUntil(
 
-            clients
-                .matchAll({
-                    type: "window",
-                    includeUncontrolled: true
-                })
+            clients.matchAll({
 
-                .then((clientList) => {
+                type: "window",
 
-                    /*
-                       If NUR is already open,
-                       focus it.
-                    */
+                includeUncontrolled: true
 
-                    for (const client of clientList) {
+            })
 
-                        if ("focus" in client) {
-
-                            try {
-
-                                const targetURL =
-                                    new URL(
-                                        target,
-                                        self.location.origin
-                                    ).href;
+            .then(clientList => {
 
 
-                                if (
-                                    "navigate" in client &&
-                                    client.url !== targetURL
-                                ) {
+                /*
+                 * Existing NUR window
+                 */
 
-                                    client.navigate(
-                                        targetURL
-                                    );
-                                }
+                for (
+                    const client of clientList
+                ) {
 
-                            } catch (error) {
-                                // Ignore invalid URLs
+                    if (
+                        "focus" in client
+                    ) {
+
+                        try {
+
+                            const targetURL =
+                                new URL(
+                                    target,
+                                    self.location.origin
+                                ).href;
+
+
+                            if (
+                                "navigate" in client
+                            ) {
+
+                                client.navigate(
+                                    targetURL
+                                );
+
                             }
 
-
-                            return client.focus();
                         }
+
+                        catch (error) {
+
+                            console.warn(
+                                "NUR navigation error:",
+                                error
+                            );
+
+                        }
+
+
+                        return client.focus();
+
                     }
 
+                }
 
-                    /*
-                       Otherwise open NUR.
-                    */
 
-                    if (clients.openWindow) {
+                /*
+                 * No existing window
+                 */
 
-                        return clients.openWindow(
-                            target
-                        );
-                    }
+                if (
+                    clients.openWindow
+                ) {
 
-                })
+                    return clients.openWindow(
+                        target
+                    );
+
+                }
+
+            })
+
         );
+
     }
 );
 
 
 /* =========================================================
-   MESSAGE BRIDGE
+   MESSAGE FROM NUR.HTML
    ========================================================= */
 
 self.addEventListener(
     "message",
-    (event) => {
+    event => {
 
         const message =
             event.data || {};
 
 
         /*
-           Force Service Worker update
-        */
+         * Force new Service Worker
+         */
 
         if (
             message.type ===
@@ -308,50 +413,67 @@ self.addEventListener(
             self.skipWaiting();
 
             return;
+
         }
 
 
         /*
-           Show notification from NUR frontend
-        */
+         * Show notification
+         *
+         * NUR HTML can send:
+         *
+         * {
+         *   type: "SHOW_NOTIFICATION",
+         *   title: "Daily Quran",
+         *   body: "...",
+         *   url: "./nur.html"
+         * }
+         */
 
         if (
             message.type ===
             "SHOW_NOTIFICATION"
         ) {
 
+
             const title =
                 message.title ||
-                "NUR";
+                "NUR Islamic";
 
 
             const options = {
 
                 body:
                     message.body ||
-                    "",
+                    "New Islamic content is available.",
+
 
                 icon:
                     message.icon ||
                     "./logo.png",
 
+
                 badge:
                     message.badge ||
                     "./logo.png",
 
+
                 tag:
                     message.tag ||
                     "nur-notification",
+
 
                 renotify:
                     Boolean(
                         message.renotify
                     ),
 
+
                 requireInteraction:
                     Boolean(
                         message.requireInteraction
                     ),
+
 
                 data: {
 
@@ -359,10 +481,13 @@ self.addEventListener(
                         message.url ||
                         "./nur.html",
 
+
                     type:
                         message.notificationType ||
                         "general"
+
                 }
+
             };
 
 
@@ -373,9 +498,13 @@ self.addEventListener(
                         title,
                         options
                     )
+
             );
+
         }
+
     }
+
 );
 
 
@@ -385,7 +514,7 @@ self.addEventListener(
 
 self.addEventListener(
     "sync",
-    (event) => {
+    event => {
 
         if (
             event.tag ===
@@ -394,26 +523,38 @@ self.addEventListener(
 
             event.waitUntil(
 
-                caches
-                    .open(CACHE_NAME)
-                    .then(() => {
-                        return Promise.resolve();
-                    })
+                refreshNURContent()
 
             );
+
         }
+
     }
+
 );
+
+
+async function refreshNURContent() {
+
+    /*
+     * Do not generate fake Quran/Hadith data.
+     *
+     * The main NUR application is responsible
+     * for fetching fresh content from the live APIs.
+     */
+
+    return Promise.resolve();
+
+}
 
 
 /* =========================================================
    PERIODIC BACKGROUND SYNC
-   Browser support varies.
    ========================================================= */
 
 self.addEventListener(
     "periodicsync",
-    (event) => {
+    event => {
 
         if (
             event.tag ===
@@ -421,23 +562,59 @@ self.addEventListener(
         ) {
 
             event.waitUntil(
+
                 refreshDailyContent()
+
             );
+
         }
+
     }
+
 );
 
 
 async function refreshDailyContent() {
 
     /*
-       This intentionally does not create
-       fake Hadith or Quran content.
-
-       The main NUR application should fetch
-       the latest content from the official/live
-       APIs and cache the successful result.
-    */
+     * Browser support for Periodic Background Sync
+     * varies.
+     *
+     * No dummy content is generated here.
+     */
 
     return Promise.resolve();
+
 }
+
+
+/* =========================================================
+   SERVICE WORKER ERROR HANDLING
+   ========================================================= */
+
+self.addEventListener(
+    "error",
+    event => {
+
+        console.error(
+            "NUR Service Worker error:",
+            event.error
+        );
+
+    }
+
+);
+
+
+self.addEventListener(
+    "unhandledrejection",
+    event => {
+
+        console.error(
+            "NUR Service Worker promise error:",
+            event.reason
+        );
+
+    }
+
+);
