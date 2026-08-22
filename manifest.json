@@ -2,7 +2,7 @@
   "name": "NUR Islamic Project",
   "short_name": "NUR",
   "description": "Premium Pro Glassmorphic Islamic Portal",
-  "start_url": "index.html",
+  "start_url": "nur.html",
   "display": "standalone",
   "background_color": "#020617",
   "theme_color": "#0f172a",
