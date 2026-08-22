@@ -8,7 +8,7 @@ const DAILY_CACHE = "./nur-daily-content.json";
 
 const APP_ASSETS = [
     "./",
-    "./nur.html",
+    "./index.html",
     "./manifest.json",
     "./logo.png",
     "./nur-history-bridge.js"
