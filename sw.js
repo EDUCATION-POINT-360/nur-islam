@@ -1,153 +1,443 @@
-// NUR ISLAMIC PLATFORM - PRODUCTION SERVICE WORKER (FINAL CONSOLIDATED)
-const CACHE_NAME = 'nur-v3-islamic-os-cache';
+/* =========================================================
+   NUR Islamic Project — Service Worker
+   No npm • No Node.js • No API key
+   ========================================================= */
 
-const ASSETS_TO_CACHE = [
-    './index.html',
-    './quran.html',
-    './hadees.html',
-    './namaz.html',
-    './tabeeh.html',
-    './adkhar.html',
-    './nur-core.js',
-    './manifest.json',
-    './logo.png',
-    'https://cdn.tailwindcss.com',
-    'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
-    'https://www.islamcan.com/audio/adhan/azan1.mp3',
-    'https://www.islamcan.com/audio/adhan/azan2.mp3',
-    'https://www.islamcan.com/audio/adhan/makkah.mp3'
+const CACHE_NAME = "nur-v2026-08-22";
+
+const STATIC_ASSETS = [
+    "./",
+    "./nur.html",
+    "./manifest.json"
 ];
 
-// Install Event: Cache core assets
-self.addEventListener('install', (e) => {
-    e.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(ASSETS_TO_CACHE);
-        }).then(() => self.skipWaiting())
+/* =========================================================
+   INSTALL
+   ========================================================= */
+
+self.addEventListener("install", (event) => {
+    event.waitUntil(
+        caches.open(CACHE_NAME)
+            .then((cache) => cache.addAll(STATIC_ASSETS))
+            .then(() => self.skipWaiting())
     );
 });
 
-// Activate Event: Cleanup old caches
-self.addEventListener('activate', (e) => {
-    e.waitUntil(
+
+/* =========================================================
+   ACTIVATE
+   ========================================================= */
+
+self.addEventListener("activate", (event) => {
+    event.waitUntil(
         caches.keys().then((keys) => {
             return Promise.all(
-                keys.map((key) => {
-                    if (key !== CACHE_NAME) return caches.delete(key);
-                })
+                keys
+                    .filter((key) => key !== CACHE_NAME)
+                    .map((key) => caches.delete(key))
             );
         }).then(() => self.clients.claim())
     );
 });
 
-// Fetch Event: Hybrid Network Interceptor
-self.addEventListener('fetch', (e) => {
-    const url = new URL(e.request.url);
 
-    // Audio/Media Cache-First
-    if (url.pathname.endsWith('.mp3') || url.href.includes('audio')) {
-        e.respondWith(
-            caches.match(e.request).then((cachedResponse) => {
-                return cachedResponse || fetch(e.request).then((networkResponse) => {
-                    const responseToCache = networkResponse.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put(e.request, responseToCache));
-                    return networkResponse;
-                });
-            })
-        );
+/* =========================================================
+   FETCH
+   ========================================================= */
+
+self.addEventListener("fetch", (event) => {
+
+    const request = event.request;
+
+    if (request.method !== "GET") {
         return;
     }
 
-    // External API Network-First
-    if (url.origin !== self.location.origin && !url.href.includes('cdnjs') && !url.href.includes('tailwindcss')) {
-        e.respondWith(
-            fetch(e.request)
-                .then((response) => {
-                    const resClone = response.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put(e.request, resClone));
-                    return response;
-                })
-                .catch(() => caches.match(e.request))
-        );
-    } else {
-        // Core structural files Cache-First
-        e.respondWith(
-            caches.match(e.request).then((cachedResponse) => {
-                return cachedResponse || fetch(e.request).then((networkResponse) => {
-                    if (!networkResponse || networkResponse.status !== 200) return networkResponse;
-                    const responseToCache = networkResponse.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put(e.request, responseToCache));
-                    return networkResponse;
-                });
+    const url = new URL(request.url);
+
+    /*
+       Live APIs should always try the network first.
+    */
+
+    const isLiveAPI =
+        url.hostname.includes("aladhan.com") ||
+        url.hostname.includes("alquran.cloud") ||
+        url.hostname.includes("random-hadith");
+
+    if (isLiveAPI) {
+
+        event.respondWith(
+            fetch(request, {
+                cache: "no-store"
+            }).catch(() => {
+                return caches.match(request);
             })
         );
-    }
-});
 
-// Push Notification Handler
-self.addEventListener('push', (event) => {
-    let data = { title: 'NUR Islamic Platform', body: 'روزانہ کی برکات حاصل کریں!' };
-    if (event.data) {
-        try { data = event.data.json(); } catch(e) { data.body = event.data.text(); }
+        return;
     }
 
-    event.waitUntil(self.registration.showNotification(data.title, {
-        body: data.body,
-        icon: './logo.png',
-        badge: './logo.png',
-        vibrate: [200, 100, 200],
-        data: { url: data.url || './index.html' }
-    }));
-});
 
-// Notification Click Handler
-self.addEventListener('notificationclick', (event) => {
-    event.notification.close();
-    event.waitUntil(
-        clients.matchAll({ type: 'window' }).then((clientList) => {
-            for (const client of clientList) {
-                if (client.url === event.notification.data.url && 'focus' in client) return client.focus();
-            }
-            if (clients.openWindow) return clients.openWindow(event.notification.data.url);
-        })
+    /*
+       Website files:
+       Network first → Cache fallback
+    */
+
+    event.respondWith(
+
+        fetch(request)
+
+            .then((response) => {
+
+                if (
+                    response &&
+                    response.ok &&
+                    url.origin === self.location.origin
+                ) {
+
+                    const responseClone = response.clone();
+
+                    caches.open(CACHE_NAME)
+                        .then((cache) => {
+                            cache.put(request, responseClone);
+                        });
+                }
+
+                return response;
+            })
+
+            .catch(() => {
+
+                return caches.match(request)
+                    .then((cachedResponse) => {
+
+                        if (cachedResponse) {
+                            return cachedResponse;
+                        }
+
+                        return caches.match("./nur.html");
+                    });
+            })
     );
 });
 
-// Background Sync Handler
-self.addEventListener('periodicsync', (event) => {
-    if (event.tag === 'daily-islamic-feed') {
-        event.waitUntil(sendDailyLocalNotification());
-    }
-});
 
-async function sendDailyLocalNotification() {
-    let title = "✨ آیتِ مبارکہ";
-    let message = "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا - بے شک مشکل کے ساتھ آسانی ہے۔";
-    const showHadith = Math.random() > 0.5;
+/* =========================================================
+   PUSH NOTIFICATION
+   ========================================================= */
+
+self.addEventListener("push", (event) => {
+
+    let data = {};
 
     try {
-        if (showHadith) {
-            const res = await fetch('https://api.sunnah.com/v1/hadiths/random');
-            const data = await res.json();
-            title = "📖 آج کی حدیث";
-            message = data.hadith[0].body || message;
-        } else {
-            const randomAyah = Math.floor(Math.random() * 6236) + 1;
-            const res = await fetch(`https://api.alquran.cloud/v1/ayah/${randomAyah}/editions/quran-simple,ur.jandagarhi`);
-            const data = await res.json();
-            if (data?.data) {
-                title = `✨ آیتِ مبارکہ (${data.data[0].surah.englishName}: ${data.data[0].numberInSurah})`;
-                message = `${data.data[0].text}\n\nترجمہ: ${data.data[1].text}`;
-            }
+
+        if (event.data) {
+            data = event.data.json();
         }
-    } catch (err) {
-        console.error("[NUR SW Sync] API fetch failed, using fallback.", err);
+
+    } catch (error) {
+
+        data = {
+            title: "NUR",
+            body: event.data
+                ? event.data.text()
+                : "New Islamic reminder"
+        };
     }
 
-    await self.registration.showNotification(title, {
-        body: message,
-        icon: './logo.png',
-        badge: './logo.png',
-        data: { url: showHadith ? './hadees.html' : './quran.html' }
-    });
+
+    const title =
+        data.title ||
+        "NUR Islamic";
+
+
+    const options = {
+
+        body:
+            data.body ||
+            "New Islamic content is available.",
+
+        icon:
+            data.icon ||
+            "./logo.png",
+
+        badge:
+            data.badge ||
+            "./logo.png",
+
+        tag:
+            data.tag ||
+            "nur-notification",
+
+        renotify:
+            Boolean(data.renotify),
+
+        requireInteraction:
+            Boolean(data.requireInteraction),
+
+        timestamp:
+            Date.now(),
+
+        data: {
+
+            url:
+                data.url ||
+                "./nur.html",
+
+            type:
+                data.type ||
+                "general"
+        }
+    };
+
+
+    event.waitUntil(
+
+        self.registration.showNotification(
+            title,
+            options
+        )
+
+    );
+});
+
+
+/* =========================================================
+   NOTIFICATION CLICK
+   ========================================================= */
+
+self.addEventListener(
+    "notificationclick",
+    (event) => {
+
+        event.notification.close();
+
+
+        const target =
+            event.notification?.data?.url ||
+            "./nur.html";
+
+
+        event.waitUntil(
+
+            clients
+                .matchAll({
+                    type: "window",
+                    includeUncontrolled: true
+                })
+
+                .then((clientList) => {
+
+                    /*
+                       If NUR is already open,
+                       focus it.
+                    */
+
+                    for (const client of clientList) {
+
+                        if ("focus" in client) {
+
+                            try {
+
+                                const targetURL =
+                                    new URL(
+                                        target,
+                                        self.location.origin
+                                    ).href;
+
+
+                                if (
+                                    "navigate" in client &&
+                                    client.url !== targetURL
+                                ) {
+
+                                    client.navigate(
+                                        targetURL
+                                    );
+                                }
+
+                            } catch (error) {
+                                // Ignore invalid URLs
+                            }
+
+
+                            return client.focus();
+                        }
+                    }
+
+
+                    /*
+                       Otherwise open NUR.
+                    */
+
+                    if (clients.openWindow) {
+
+                        return clients.openWindow(
+                            target
+                        );
+                    }
+
+                })
+        );
+    }
+);
+
+
+/* =========================================================
+   MESSAGE BRIDGE
+   ========================================================= */
+
+self.addEventListener(
+    "message",
+    (event) => {
+
+        const message =
+            event.data || {};
+
+
+        /*
+           Force Service Worker update
+        */
+
+        if (
+            message.type ===
+            "SKIP_WAITING"
+        ) {
+
+            self.skipWaiting();
+
+            return;
+        }
+
+
+        /*
+           Show notification from NUR frontend
+        */
+
+        if (
+            message.type ===
+            "SHOW_NOTIFICATION"
+        ) {
+
+            const title =
+                message.title ||
+                "NUR";
+
+
+            const options = {
+
+                body:
+                    message.body ||
+                    "",
+
+                icon:
+                    message.icon ||
+                    "./logo.png",
+
+                badge:
+                    message.badge ||
+                    "./logo.png",
+
+                tag:
+                    message.tag ||
+                    "nur-notification",
+
+                renotify:
+                    Boolean(
+                        message.renotify
+                    ),
+
+                requireInteraction:
+                    Boolean(
+                        message.requireInteraction
+                    ),
+
+                data: {
+
+                    url:
+                        message.url ||
+                        "./nur.html",
+
+                    type:
+                        message.notificationType ||
+                        "general"
+                }
+            };
+
+
+            event.waitUntil(
+
+                self.registration
+                    .showNotification(
+                        title,
+                        options
+                    )
+            );
+        }
+    }
+);
+
+
+/* =========================================================
+   BACKGROUND SYNC
+   ========================================================= */
+
+self.addEventListener(
+    "sync",
+    (event) => {
+
+        if (
+            event.tag ===
+            "nur-refresh-content"
+        ) {
+
+            event.waitUntil(
+
+                caches
+                    .open(CACHE_NAME)
+                    .then(() => {
+                        return Promise.resolve();
+                    })
+
+            );
+        }
+    }
+);
+
+
+/* =========================================================
+   PERIODIC BACKGROUND SYNC
+   Browser support varies.
+   ========================================================= */
+
+self.addEventListener(
+    "periodicsync",
+    (event) => {
+
+        if (
+            event.tag ===
+            "nur-daily-content"
+        ) {
+
+            event.waitUntil(
+                refreshDailyContent()
+            );
+        }
+    }
+);
+
+
+async function refreshDailyContent() {
+
+    /*
+       This intentionally does not create
+       fake Hadith or Quran content.
+
+       The main NUR application should fetch
+       the latest content from the official/live
+       APIs and cache the successful result.
+    */
+
+    return Promise.resolve();
 }
