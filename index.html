@@ -39,6 +39,47 @@
         .menu-open #menu-items { opacity: 1 !important; transform: translateY(0) !important; pointer-events: auto !important; }
         .menu-open #menu-icon { transform: rotate(135deg); }
         .profile-glass { background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(30px); border: 1px solid rgba(255,255,255,0.5); }
+        /* Compact daily Ayah and Hadith cards; full text remains readable. */
+        #ayah-arabic-node { font-size: clamp(1.35rem, 3vw, 1.8rem); line-height: 1.9; }
+        #hadith-arabic-node { font-size: clamp(1.25rem, 2.7vw, 1.65rem); line-height: 1.9; }
+        #ayah-english-node, #ayah-urdu-node, #hadith-english-node, #hadith-urdu-node { font-size: .88rem; line-height: 1.75; }
+        .daily-content-card { padding: 1.35rem !important; border-radius: 1.5rem !important; }
+        @media (min-width: 768px) { .daily-content-card { padding: 2rem !important; } }
+    
+        /* Glassmorphism left navigation drawer */
+        .nur-drawer-overlay {
+            background: rgba(15, 23, 42, .28);
+            -webkit-backdrop-filter: blur(9px);
+            backdrop-filter: blur(9px);
+            transition: opacity .32s ease, visibility .32s ease;
+            visibility: hidden;
+        }
+        .nur-drawer-overlay.opacity-100 { visibility: visible; }
+        .nur-drawer-panel {
+            margin-right: auto;
+            background: rgba(255,255,255,.78);
+            -webkit-backdrop-filter: blur(28px) saturate(165%);
+            backdrop-filter: blur(28px) saturate(165%);
+            border-right: 1px solid rgba(255,255,255,.72);
+            transform: translate3d(-105%,0,0);
+            transition: transform .42s cubic-bezier(.22,1,.36,1);
+            will-change: transform;
+        }
+        #sidebar.opacity-100 .nur-drawer-panel { transform: translate3d(0,0,0); }
+        .nur-drawer-link {
+            display:flex; align-items:center; gap:14px;
+            padding:14px 15px; border-radius:16px;
+            background:rgba(255,255,255,.36);
+            border:1px solid rgba(255,255,255,.45);
+            transition:background .25s ease, transform .25s ease, color .25s ease, box-shadow .25s ease;
+        }
+        .nur-drawer-link:hover {
+            background:rgba(255,255,255,.88); color:#059669;
+            transform:translateX(4px); box-shadow:0 8px 24px rgba(15,23,42,.06);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .nur-drawer-overlay,.nur-drawer-panel,.nur-drawer-link { transition:none !important; }
+        }
     </style>
 </head>
 <body class="antialiased bg-[#fcfcfc]">
@@ -48,21 +89,66 @@
         
         <!-- Navigation Bar -->
         <nav class="fixed top-6 left-1/2 -translate-x-1/2 w-[92%] max-w-6xl z-[100] glass rounded-3xl border border-white/30 px-6 py-4 flex justify-between items-center shadow-xl">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleSidebar(true)" id="main-menu-button" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-800 hover:text-emerald-600 hover:bg-white/70 transition-all duration-300" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false">
+                    <i class="fa-solid fa-bars-staggered text-xl"></i>
+                </button>
                 <div class="w-8 h-8 bg-slate-900 rounded-lg flex items-center justify-center text-emerald-400 shadow-sm"><i class="fa-solid fa-bolt-lightning"></i></div>
                 <span class="text-xl font-black italic tracking-tighter">NUR<span class="text-emerald-500">.</span></span>
             </div>
-            <div class="hidden lg:flex gap-8 font-bold text-[10px] uppercase tracking-widest text-slate-400 items-center">
+            <div class="hidden">
                 <a href="quran.html" class="hover:text-emerald-500 transition">Quran</a>
                 <a href="hadees.html" class="hover:text-emerald-500 transition">Hadith</a>
                 <a href="adkhar.html" class="hover:text-emerald-500 transition">Adkhar</a>
                 <a href="namaz.html" class="px-4 py-2 bg-slate-900 text-white rounded-xl hover:bg-emerald-500 transition shadow-md">Prayer Hub</a>
                 <a href="tabeeh.html" class="px-4 py-2 bg-slate-900 text-white rounded-xl hover:bg-emerald-500 transition shadow-md">Tasbeeh</a>
+                <button onclick="openSettings()" class="px-4 py-2 bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 transition shadow-md">Settings</button>
+                <div class="nur-islamic-footer">
+  <style>
+    .nur-islamic-footer {
+      margin-top: auto;
+      padding: 22px 18px 12px;
+      text-align: center;
+      font-family: inherit;
+      line-height: 1.6;
+    }
+
+    .nur-islamic-footer .footer-credit {
+      font-size: 12px;
+      color: #777;
+      letter-spacing: 0.2px;
+    }
+
+    .nur-islamic-footer .footer-credit strong {
+      color: #253b30;
+      font-weight: 650;
+    }
+
+    .nur-islamic-footer .footer-copy,
+    .nur-islamic-footer .footer-tagline {
+      font-size: 11px;
+      color: #999;
+      margin-top: 4px;
+    }
+  </style>
+
+  <div class="footer-credit">
+    Created by <strong>Muhammad Rizwan</strong>
+  </div>
+
+  <div class="footer-copy">
+    © 2026 NUR Islamic. All rights reserved.
+  </div>
+
+  <div class="footer-tagline">
+    A Journey Towards Light & Guidance.
+  </div>
+</div>
             </div>
             <div class="flex items-center gap-3">
                 <!-- Notifications Toggle Button -->
-                <button onclick="requestSystemNotificationAccess()" id="system-bell-btn" class="w-9 h-9 bg-slate-100 hover:bg-emerald-50 text-slate-600 rounded-xl flex items-center justify-center transition shadow-sm border border-slate-200/50">
-                    <i class="fa-solid fa-bell animate-pulse"></i>
+                <button onclick="openSettings()" id="system-bell-btn" class="w-9 h-9 bg-slate-100 hover:bg-emerald-50 text-slate-600 rounded-xl flex items-center justify-center transition shadow-sm border border-slate-200/50" title="Settings and notifications">
+                    <i class="fa-solid fa-bell"></i>
                 </button>
                 <button onclick="openPermissionPanel()" class="flex items-center gap-2 bg-slate-100/80 hover:bg-emerald-50 text-slate-700 px-3 py-1.5 rounded-xl border border-slate-200/50 transition duration-300" title="Permissions & live status">
                     <div class="w-5 h-5 bg-emerald-500 text-white rounded-full flex items-center justify-center text-[10px] font-bold shadow-sm">
@@ -70,7 +156,6 @@
                     </div>
                     <span id="nav-user-badge" class="hidden md:inline-block text-[10px] font-black tracking-wider">LOCAL MODE</span>
                 </button>
-                <button onclick="toggleSidebar(true)" class="lg:hidden text-xl ml-1"><i class="fa-solid fa-bars-staggered"></i></button>
             </div>
         </nav>
 
@@ -80,14 +165,54 @@
                 <div class="flex flex-col md:flex-row md:items-center gap-4">
                     <div class="flex-1">
                         <p class="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-600">NUR Live Permissions</p>
-                        <p class="text-sm font-bold text-slate-800 mt-1">Enable Location and Notifications for live Salah timings and daily Ayah/Hadith alerts.</p>
-                        <p id="permission-status" class="text-[11px] text-slate-500 mt-1">Waiting for your permission.</p>
+                        <p class="text-sm font-bold text-slate-800 mt-1">Location is needed for accurate live Salah timings. Notifications are optional and can be enabled anytime in Settings.</p>
+                        <p id="permission-status" class="text-[11px] text-slate-500 mt-1">Choose what you want to enable. You can change these options later in Settings.</p>
                     </div>
                     <div class="flex gap-2 shrink-0">
                         <button onclick="requestLocationPermission()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-[11px] font-black hover:bg-emerald-600 transition">Allow Location</button>
-                        <button onclick="enableNotifications()" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-white text-[11px] font-black hover:bg-emerald-600 transition">Enable Notifications</button>
+                        <button onclick="dismissPermissionIntro(); openSettings()" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-white text-[11px] font-black hover:bg-emerald-600 transition">Settings</button>
                     </div>
-                    <button onclick="document.getElementById('permission-card')?.classList.add('hidden')" class="text-slate-400 hover:text-slate-700 px-2" aria-label="Close">×</button>
+                    <button onclick="dismissPermissionIntro()" class="text-slate-400 hover:text-slate-700 px-2 text-xl" aria-label="Close">×</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- NUR Settings: location and optional notification controls -->
+        <div id="settings-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-[1000] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+            <div class="w-full max-w-lg bg-white rounded-[2rem] shadow-2xl p-6 md:p-8 max-h-[90vh] overflow-y-auto">
+                <div class="flex items-start justify-between gap-4 mb-6">
+                    <div>
+                        <p class="text-[10px] font-black uppercase tracking-[.25em] text-emerald-600">NUR Preferences</p>
+                        <h2 id="settings-title" class="serif text-3xl font-black text-slate-900 mt-1">Settings</h2>
+                        <p class="text-xs text-slate-500 mt-2">Manage location access and optional notifications on this device.</p>
+                    </div>
+                    <button onclick="closeSettings()" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200" aria-label="Close settings"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="space-y-4">
+                    <div class="rounded-2xl border border-slate-200 p-4">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex-1">
+                                <div class="font-extrabold text-slate-900 text-sm"><i class="fa-solid fa-location-dot text-emerald-600 mr-2"></i>Location access</div>
+                                <p class="text-xs text-slate-500 mt-1">Required for GPS-based live prayer timings and local prayer calculations.</p>
+                                <p id="settings-location-status" class="text-[11px] font-bold mt-2 text-amber-600">Not enabled</p>
+                            </div>
+                            <button id="settings-location-btn" onclick="requestLocationPermission()" class="shrink-0 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-black">Enable</button>
+                        </div>
+                    </div>
+                    <div class="rounded-2xl border border-slate-200 p-4">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex-1">
+                                <div class="font-extrabold text-slate-900 text-sm"><i class="fa-solid fa-bell text-emerald-600 mr-2"></i>Notifications (optional)</div>
+                                <p class="text-xs text-slate-500 mt-1">Prayer, daily Quran Ayah and Hadith alerts. You can turn NUR alerts off anytime.</p>
+                                <p id="settings-notification-status" class="text-[11px] font-bold mt-2 text-amber-600">Off</p>
+                            </div>
+                            <button id="settings-notification-btn" onclick="toggleNURNotifications()" class="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-500 text-white text-xs font-black">Enable</button>
+                        </div>
+                        <p class="text-[10px] text-slate-400 mt-3">Turning alerts off here disables NUR notifications. To revoke the browser's system permission, use your browser or device site settings.</p>
+                    </div>
+                </div>
+                <div class="flex justify-end mt-6">
+                    <button onclick="closeSettings()" class="px-5 py-3 rounded-xl bg-slate-900 text-white text-xs font-black">Done</button>
                 </div>
             </div>
         </div>
@@ -189,17 +314,30 @@
         </div>
 
         <!-- Sidebar Navigation -->
-        <div id="sidebar" class="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-[110] hidden opacity-0 transition-opacity">
-            <div class="w-80 h-full bg-white ml-auto p-12 flex flex-col shadow-2xl">
-                <button onclick="toggleSidebar(false)" class="self-end text-3xl mb-12 text-slate-300 hover:text-slate-500 transition"><i class="fa-solid fa-xmark"></i></button>
-                <nav class="flex flex-col gap-6 text-2xl font-black italic text-slate-800">
-                    <a href="quran.html">Quran</a>
-                    <a href="hadees.html">Hadith</a>
-                    <a href="namaz.html">Prayer Hub</a>
-                    <a href="tabeeh.html">Tasbeeh</a>
-                    <a href="adkhar.html">Adkhar</a>
+        <div id="sidebar" class="nur-drawer-overlay fixed inset-0 z-[110] hidden opacity-0" onclick="if(event.target===this) toggleSidebar(false)" aria-hidden="true">
+            <aside class="nur-drawer-panel h-full w-[min(86vw,360px)] p-6 sm:p-8 flex flex-col shadow-2xl" role="dialog" aria-modal="true" aria-label="Main navigation">
+                <div class="flex items-center justify-between mb-10">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center text-emerald-400"><i class="fa-solid fa-bolt-lightning"></i></div>
+                        <div><div class="text-xl font-black tracking-tight text-slate-900">NUR<span class="text-emerald-500">.</span></div><div class="text-[9px] uppercase tracking-[.22em] font-bold text-slate-400">Your spiritual space</div></div>
+                    </div>
+                    <button onclick="toggleSidebar(false)" class="w-10 h-10 rounded-xl bg-white/60 hover:bg-white text-slate-500 hover:text-slate-900 text-xl transition-all duration-300" aria-label="Close navigation"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <p class="text-[10px] uppercase tracking-[.24em] font-black text-emerald-600 mb-4">Explore NUR</p>
+                <nav class="flex flex-col gap-2 text-[15px] font-bold text-slate-700">
+                    <a class="nur-drawer-link" href="index.html"><i class="fa-solid fa-house w-6 text-emerald-600"></i> Home</a>
+                    <a class="nur-drawer-link" href="quran.html"><i class="fa-solid fa-book-quran w-6 text-emerald-600"></i> Quran</a>
+                    <a class="nur-drawer-link" href="hadees.html"><i class="fa-solid fa-book-open w-6 text-emerald-600"></i> Hadith</a>
+                    <a class="nur-drawer-link" href="adkhar.html"><i class="fa-solid fa-hands-praying w-6 text-emerald-600"></i> Adkhar</a>
+                    <a class="nur-drawer-link" href="namaz.html"><i class="fa-solid fa-mosque w-6 text-emerald-600"></i> Prayer Hub</a>
+                    <a class="nur-drawer-link" href="tabeeh.html"><i class="fa-solid fa-circle-dot w-6 text-emerald-600"></i> Tasbeeh</a>
+                    <button onclick="toggleSidebar(false); openSettings()" class="nur-drawer-link text-left"><i class="fa-solid fa-gear w-6 text-emerald-600"></i> Settings</button>
                 </nav>
-            </div>
+                <div class="mt-auto pt-6 border-t border-white/50">
+                    <p class="text-xs font-semibold text-slate-500">One space. Every part of your daily faith.</p>
+                    <p class="text-[9px] uppercase tracking-[.2em] text-slate-400 mt-2">NUR Islamic</p>
+                </div>
+            </aside>
         </div>
 
         <!-- Redesigned Premium Hero Section -->
@@ -308,7 +446,7 @@
             <div class="max-w-5xl mx-auto px-6 space-y-12">
                 
                 <!-- Ayah Of The Day Premium Block Container -->
-                <div class="reveal glass-card p-8 md:p-12 rounded-[2.5rem] relative">
+                <div class="reveal glass-card daily-content-card p-8 md:p-12 rounded-[2.5rem] relative">
                     <div class="flex justify-between items-start mb-6">
                         <div>
                             <span class="text-emerald-600 text-[10px] font-black uppercase tracking-[0.2em] block mb-1">Daily Manifestation</span>
@@ -337,7 +475,7 @@
                 </div>
 
                 <!-- Hadith Of The Day Premium Block Container -->
-                <div class="reveal glass-card p-8 md:p-12 rounded-[2.5rem] relative">
+                <div class="reveal glass-card daily-content-card p-8 md:p-12 rounded-[2.5rem] relative">
                     <div class="flex justify-between items-start mb-6">
                         <div>
                             <span class="text-amber-600 text-[10px] font-black uppercase tracking-[0.2em] block mb-1">Prophetic Guidance</span>
@@ -810,8 +948,15 @@ window.NurCore = {
             triggerSignUp: async () => ({ data: null, error: new Error('Accounts are disabled in local mode.') })
         };
 
+        const NUR_PERMISSION_INTRO_KEY = 'nur_permission_intro_dismissed_v1';
+        const NUR_NOTIFICATIONS_ENABLED_KEY = 'nur_notifications_enabled_v1';
+
+        function nurNotificationsEnabled() {
+            return localStorage.getItem(NUR_NOTIFICATIONS_ENABLED_KEY) === 'true';
+        }
+
         function requestSystemNotificationAccess() {
-            return enableNotifications();
+            openSettings();
         }
 
         function toggleProfileModal(show) {
@@ -820,8 +965,51 @@ window.NurCore = {
         }
 
         function openPermissionPanel() {
-            enableNotifications();
-            requestLocationPermission();
+            openSettings();
+        }
+
+        function openSettings() {
+            const modal = document.getElementById('settings-modal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            renderSettingsStatus();
+        }
+
+        function closeSettings() {
+            const modal = document.getElementById('settings-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function dismissPermissionIntro() {
+            localStorage.setItem(NUR_PERMISSION_INTRO_KEY, 'true');
+            document.getElementById('permission-card')?.classList.add('hidden');
+        }
+
+        function renderSettingsStatus() {
+            const locationStatus = document.getElementById('settings-location-status');
+            const locationButton = document.getElementById('settings-location-btn');
+            const notificationStatus = document.getElementById('settings-notification-status');
+            const notificationButton = document.getElementById('settings-notification-btn');
+            const locGranted = Boolean(localState.permissions.location);
+            const browserGranted = ('Notification' in window && Notification.permission === 'granted');
+            const notifOn = browserGranted && nurNotificationsEnabled();
+
+            if (locationStatus) {
+                locationStatus.textContent = locGranted ? 'Enabled — GPS location is active/available' : 'Not enabled — live prayer timings need location access';
+                locationStatus.className = 'text-[11px] font-bold mt-2 ' + (locGranted ? 'text-emerald-600' : 'text-amber-600');
+            }
+            if (locationButton) locationButton.textContent = locGranted ? 'Refresh' : 'Enable';
+            if (notificationStatus) {
+                let label = notifOn ? 'On — NUR alerts are enabled' : 'Off — NUR will not send alerts';
+                if (!('Notification' in window)) label = 'Not supported by this browser';
+                else if (Notification.permission === 'denied') label = 'Blocked by browser — change site permission in browser settings';
+                notificationStatus.textContent = label;
+                notificationStatus.className = 'text-[11px] font-bold mt-2 ' + (notifOn ? 'text-emerald-600' : 'text-amber-600');
+            }
+            if (notificationButton) notificationButton.textContent = notifOn ? 'Turn Off' : 'Enable';
         }
 
         function switchGatewayMode() {}
@@ -846,35 +1034,29 @@ window.NurCore = {
             if(hour < 12) msg = "Sabah Al-Khair (Good Morning) | Assalamu Alaikum";
             else if(hour < 17) msg = "Masa Al-Khair (Good Afternoon) | Assalamu Alaikum";
             else msg = "Blessed Evening | Assalamu Alaikum";
-            
             const greetText = document.getElementById('greeting-text');
             if(greetText) greetText.innerText = msg;
         }
 
         async function updatePermissionIndicators() {
             const bell = document.getElementById('system-bell-btn');
-            if (bell && 'Notification' in window) {
-                const granted = Notification.permission === 'granted';
-                bell.innerHTML = granted ? '<i class="fa-solid fa-bell text-emerald-500"></i>' : '<i class="fa-solid fa-bell"></i>';
-                localState.permissions.notifications = granted;
-            }
+            const granted = ('Notification' in window && Notification.permission === 'granted');
+            localState.permissions.notifications = granted && nurNotificationsEnabled();
+            if (bell) bell.innerHTML = localState.permissions.notifications ? '<i class="fa-solid fa-bell text-emerald-500"></i>' : '<i class="fa-regular fa-bell"></i>';
             saveLocalState();
             updatePermissionCard();
+            renderSettingsStatus();
         }
 
         function updatePermissionCard() {
             const card = document.getElementById('permission-card');
-            const status = document.getElementById('permission-status');
             if (!card) return;
-            const loc = localState.permissions.location;
-            const notif = ('Notification' in window && Notification.permission === 'granted');
-            if (loc && notif) {
+            // The intro is shown only once. Closing it is remembered permanently on this device.
+            if (localStorage.getItem(NUR_PERMISSION_INTRO_KEY) === 'true') {
                 card.classList.add('hidden');
-                if (status) status.innerText = 'Location and notifications are enabled.';
-            } else {
-                card.classList.remove('hidden');
-                if (status) status.innerText = `Location: ${loc ? 'Enabled' : 'Not enabled'} • Notifications: ${notif ? 'Enabled' : 'Not enabled'}`;
+                return;
             }
+            card.classList.remove('hidden');
         }
 
         async function enableNotifications() {
@@ -884,32 +1066,71 @@ window.NurCore = {
             }
             try {
                 const permission = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
-                localState.permissions.notifications = permission === 'granted';
+                if (permission !== 'granted') {
+                    localState.permissions.notifications = false;
+                    localStorage.setItem(NUR_NOTIFICATIONS_ENABLED_KEY, 'false');
+                    saveLocalState();
+                    renderSettingsStatus();
+                    return false;
+                }
+                localStorage.setItem(NUR_NOTIFICATIONS_ENABLED_KEY, 'true');
+                localState.permissions.notifications = true;
+                saveLocalState();
+                dismissPermissionIntro();
+                await fetchDailyContent(true);
+                await showNURNotification('NUR Notifications Enabled', 'Optional NUR alerts are now enabled on this device.', 'system');
+                await notifyDailyContent(true);
+                updatePermissionIndicators();
+                return true;
+            } catch (e) { console.error(e); return false; }
+        }
+
+        async function toggleNURNotifications() {
+            if (nurNotificationsEnabled()) {
+                localStorage.setItem(NUR_NOTIFICATIONS_ENABLED_KEY, 'false');
+                localState.permissions.notifications = false;
                 saveLocalState();
                 updatePermissionIndicators();
-                if (permission === 'granted') {
-                    await fetchDailyContent(true);
-                    await showNURNotification('NUR Notifications Enabled', 'Salah, Daily Quran Ayah and Daily Hadith notifications are enabled.', 'system');
-                    await notifyDailyContent(true);
-                }
-                return permission === 'granted';
-            } catch (e) { console.error(e); return false; }
+                return false;
+            }
+            return enableNotifications();
         }
 
         async function requestLocationPermission() {
             if (!navigator.geolocation) {
                 alert('Geolocation is not supported by this browser.');
-                return;
+                return false;
             }
-            navigator.geolocation.getCurrentPosition(
-                () => { updatePermissionIndicators(); },
-                (err) => {
-                    console.warn('[NUR] Location permission/status:', err.message);
-                    updatePermissionIndicators();
-                },
-                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-            );
-            fetchLiveLocationData();
+            if (!window.isSecureContext) {
+                alert('Location access requires HTTPS. Open NUR through its secure HTTPS website.');
+                return false;
+            }
+            return new Promise(resolve => {
+                navigator.geolocation.getCurrentPosition(
+                    async (position) => {
+                        currentCoordinates = { lat: position.coords.latitude, lng: position.coords.longitude };
+                        localState.permissions.location = true;
+                        localState.location.lat = currentCoordinates.lat;
+                        localState.location.lng = currentCoordinates.lng;
+                        localState.location.updatedAt = new Date().toISOString();
+                        saveLocalState();
+                        dismissPermissionIntro();
+                        await fetchLiveLocationData();
+                        updatePermissionIndicators();
+                        resolve(true);
+                    },
+                    (err) => {
+                        console.warn('[NUR] Location permission/status:', err.message);
+                        localState.permissions.location = false;
+                        saveLocalState();
+                        renderSettingsStatus();
+                        const status = document.getElementById('settings-location-status');
+                        if (status) status.textContent = err.code === 1 ? 'Permission denied — allow location in browser site settings' : 'Could not detect location. Please retry.';
+                        resolve(false);
+                    },
+                    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+                );
+            });
         }
 
         function renderStateToDashboard(state) {
@@ -1126,7 +1347,7 @@ window.NurCore = {
         }
 
         async function triggerAzanAlarmCore(prayerName) {
-            if (Notification.permission === 'granted') {
+            if ('Notification' in window && Notification.permission === 'granted' && nurNotificationsEnabled()) {
                 await showNURNotification(`NUR — ${prayerName} Prayer`, `حی علی الصلاة — It is time for ${prayerName} Salah.`, `prayer-${prayerName.toLowerCase()}`);
             }
 
@@ -1720,7 +1941,7 @@ function renderDailyContent(content) {
         }
 
         async function showNURNotification(title, body, tag = 'nur') {
-            if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+            if (!('Notification' in window) || Notification.permission !== 'granted' || !nurNotificationsEnabled()) return false;
             try {
                 const reg = await navigator.serviceWorker.ready;
                 await reg.showNotification(title, {
@@ -1743,8 +1964,8 @@ function renderDailyContent(content) {
 
             if (
                 !dailyContent ||
-                !localState.permissions.notifications ||
-                Notification.permission !== 'granted'
+                !nurNotificationsEnabled() ||
+                !('Notification' in window) || Notification.permission !== 'granted'
             ) {
                 return;
             }
@@ -1861,15 +2082,25 @@ function triggerDailyContentNotifications() { notifyDailyContent(false); }
 
 function toggleSidebar(open) {
             const side = document.getElementById('sidebar');
-            if(!side) return;
-            if(open) {
+            const trigger = document.getElementById('main-menu-button');
+            if (!side) return;
+            if (open) {
                 side.classList.remove('hidden');
-                setTimeout(() => side.classList.add('opacity-100'), 10);
+                side.setAttribute('aria-hidden', 'false');
+                if (trigger) trigger.setAttribute('aria-expanded', 'true');
+                requestAnimationFrame(() => side.classList.add('opacity-100'));
+                document.body.style.overflow = 'hidden';
             } else {
                 side.classList.remove('opacity-100');
-                setTimeout(() => side.classList.add('hidden'), 300);
+                side.setAttribute('aria-hidden', 'true');
+                if (trigger) trigger.setAttribute('aria-expanded', 'false');
+                document.body.style.overflow = '';
+                setTimeout(() => side.classList.add('hidden'), 430);
             }
         }
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') toggleSidebar(false);
+        });
 
         window.addEventListener('scroll', () => {
             document.querySelectorAll(".reveal").forEach((el) => {
@@ -1894,6 +2125,7 @@ function toggleSidebar(open) {
                 renderStateToDashboard(localState);
                 updatePermissionIndicators();
                 updatePermissionCard();
+                renderSettingsStatus();
 
                 /*
                  * Content fetch is safe on startup.
@@ -1903,7 +2135,8 @@ function toggleSidebar(open) {
 
                 if (
                     'Notification' in window &&
-                    Notification.permission === 'granted'
+                    Notification.permission === 'granted' &&
+                    nurNotificationsEnabled()
                 ) {
                     localState.permissions.notifications = true;
                     saveLocalState();
@@ -1928,6 +2161,11 @@ function toggleSidebar(open) {
                 );
             }
 
+            // First-visit permission introduction. Closing it is saved and it never auto-opens again.
+            if (localStorage.getItem(NUR_PERMISSION_INTRO_KEY) !== 'true') {
+                setTimeout(() => updatePermissionCard(), 900);
+            }
+
             /*
              * Keep daily content fresh while NUR is open.
              */
@@ -1943,7 +2181,7 @@ function toggleSidebar(open) {
                     'Notification' in window
                 ) {
                     localState.permissions.notifications =
-                        Notification.permission === 'granted';
+                        Notification.permission === 'granted' && nurNotificationsEnabled();
 
                     saveLocalState();
                     updatePermissionIndicators();
