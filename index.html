@@ -42,6 +42,28 @@
       "inLanguage": ["en", "ar", "ur"]
     }
     </script>
+    <!-- OneSignal Web Push SDK v16 -->
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script>
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.NUR_ONESIGNAL_READY = new Promise((resolve, reject) => {
+        window.OneSignalDeferred.push(async function(OneSignal) {
+          try {
+            await OneSignal.init({
+              appId: "e0cc5989-a67c-4855-a486-6581c8c8b1f5",
+              serviceWorkerPath: "/OneSignalSDKWorker.js",
+              serviceWorkerParam: { scope: "/" }
+            });
+            window.NUR_OneSignal = OneSignal;
+            resolve(OneSignal);
+          } catch (error) {
+            console.error("NUR OneSignal initialization failed:", error);
+            reject(error);
+          }
+        });
+      });
+    </script>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link class="rounded-full" rel="icon" href="logo.png" type="image/png" />
     <link rel="manifest" href="manifest.json">
@@ -1157,6 +1179,7 @@
             const locGranted = Boolean(localState.permissions.location && currentCoordinates);
             const notifOn = nurNotificationsEnabled();
             const browserPermGranted = ('Notification' in window && Notification.permission === 'granted');
+            const oneSignalReady = Boolean(window.NUR_OneSignal);
 
             if (locStatus) {
                 locStatus.textContent = locGranted ? `Active (${currentCoordinates.lat.toFixed(4)}, ${currentCoordinates.lng.toFixed(4)})` : 'Not enabled — tap Enable to sync live GPS';
@@ -1164,7 +1187,7 @@
             }
             if (notifStatus) {
                 if (notifOn && browserPermGranted) {
-                    notifStatus.textContent = 'On — Browser Notification & Azan Alarm active';
+                    notifStatus.textContent = oneSignalReady ? 'On — OneSignal Push & local Azan alarm active' : 'On — waiting for OneSignal connection';
                     notifStatus.className = 'text-[11px] font-bold mt-2 text-emerald-600';
                 } else if (notifOn) {
                     notifStatus.textContent = 'On — In-page Azan Alarm active (Browser popup permission pending)';
@@ -1606,34 +1629,58 @@
         }
 
         async function toggleNURNotifications() {
-            if (nurNotificationsEnabled()) {
-                localStorage.setItem(NUR_NOTIFICATIONS_ENABLED_KEY, 'false');
-                localState.permissions.notifications = false;
+            const currentlyEnabled = nurNotificationsEnabled();
+            try {
+                const OneSignal = await window.NUR_ONESIGNAL_READY;
+                if (currentlyEnabled) {
+                    await OneSignal.User.PushSubscription.optOut();
+                    localStorage.setItem(NUR_NOTIFICATIONS_ENABLED_KEY, 'false');
+                    localState.permissions.notifications = false;
+                    saveLocalState();
+                    renderSettingsStatus();
+                    showToast('NUR push notifications turned off');
+                    return;
+                }
+
+                if (!('Notification' in window)) {
+                    showToast('This browser does not support web notifications');
+                    return;
+                }
+                if (Notification.permission === 'denied') {
+                    showToast('Notifications are blocked in browser settings. Allow them for this site first.');
+                    renderSettingsStatus();
+                    return;
+                }
+
+                // Must be called from the user's button click.
+                const permissionGranted = await OneSignal.Notifications.requestPermission();
+                if (!permissionGranted && Notification.permission !== 'granted') {
+                    showToast('Notification permission was not granted');
+                    renderSettingsStatus();
+                    return;
+                }
+                await OneSignal.User.PushSubscription.optIn();
+                localStorage.setItem(NUR_NOTIFICATIONS_ENABLED_KEY, 'true');
+                localState.permissions.notifications = true;
                 saveLocalState();
+
+                // Tags allow future OneSignal dashboard segments and topic preferences.
+                try {
+                    await OneSignal.User.addTags({
+                        nur_islamic: 'true',
+                        nur_salah_alerts: 'enabled',
+                        nur_daily_islamic: 'enabled',
+                        nur_jummah: 'enabled'
+                    });
+                } catch (tagError) { console.warn('NUR OneSignal tags:', tagError); }
+
                 renderSettingsStatus();
-                showToast('Azan alerts turned off');
-                return;
+                showToast('NUR push notifications enabled successfully');
+            } catch (error) {
+                console.error('NUR notification subscription error:', error);
+                showToast('Could not connect to OneSignal. Check HTTPS and service worker setup.');
+                renderSettingsStatus();
             }
-
-            localStorage.setItem(NUR_NOTIFICATIONS_ENABLED_KEY, 'true');
-            localState.permissions.notifications = true;
-            saveLocalState();
-
-            if ('Notification' in window && Notification.permission === 'default') {
-                try {
-                    const perm = await Notification.requestPermission();
-                    if (perm === 'granted') {
-                        new Notification('NUR Azan Alerts Enabled', { body: 'You will receive real-time Salah notifications and alarms.' });
-                    }
-                } catch (_) {}
-            } else if ('Notification' in window && Notification.permission === 'granted') {
-                try {
-                    new Notification('NUR Azan Alerts Active', { body: 'Real-time Salah notifications and alarms are enabled.' });
-                } catch (_) {}
-            }
-
-            renderSettingsStatus();
-            showToast('Realtime Salah notification & alarm enabled');
         }
 
         let masjidSearchCenter = null;
@@ -3533,6 +3580,9 @@ ${d.english}
             renderStateToDashboard(localState);
             renderSettingsStatus();
             revealVisibleElements();
+            if (window.NUR_ONESIGNAL_READY) {
+                window.NUR_ONESIGNAL_READY.then(() => renderSettingsStatus()).catch(() => renderSettingsStatus());
+            }
 
             fetchDailyAyah(false);
             fetchDailyHadith(false);
