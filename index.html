@@ -3,7 +3,45 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NUR | The Digital Light</title>
+    <title>NUR | The Digital Light — Live Salah, Ramadan 2027, Masnoon Duas & Quran</title>
+    <meta name="description" content="NUR | The Digital Light — Real-time Islamic Super-App featuring Live Salah Timings, Ramadan 2027 Sehri & Iftar Countdown, Masnoon Duas (Ayat-ul-Kursi, Dua-e-Qunoot, Masjid Duas), Al-Quran with Urdu/English & Audio, Hadith Explorer, Qibla Compass, and Nearby Masjid Radar.">
+    <meta name="keywords" content="NUR Islamic, Ramadan 2027, Sehri Iftar Timings, Masnoon Duas, Ayat ul Kursi, Dua e Qunoot, Masjid Duas, Live Prayer Times, Al Quran Urdu Translation, Hadith Explorer, Qibla Compass, Tasbeeh Counter, Muhammad Rizwan">
+    <meta name="author" content="Muhammad Rizwan">
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="canonical" href="https://nurislumic.netlify.app/">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="NUR | The Digital Light">
+    <meta property="og:title" content="NUR | The Digital Light — Real-Time Islamic Suite & Ramadan 2027 Hub">
+    <meta property="og:description" content="Real-time Salah & Azan Alarms, Ramadan 2027 Live Sehri/Iftar Schedule & Tracker, Complete Masnoon Duas, Al-Quran with Audio & Urdu/English, Hadith, Qibla & Nearby Masjids.">
+    <meta property="og:image" content="logo.png">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="NUR | The Digital Light — Real-Time Islamic Suite">
+    <meta name="twitter:description" content="Live Prayer Timings, Ramadan 2027 Tracker, Masnoon Duas, Al-Quran, Hadith Explorer & Qibla Compass.">
+    <meta name="twitter:image" content="logo.png">
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "NUR | The Digital Light",
+      "alternateName": "NOOR Islamic Portal",
+      "url": "https://nurislumic.netlify.app/",
+      "applicationCategory": "LifestyleApplication",
+      "operatingSystem": "Web, Android, iOS",
+      "description": "Real-time Islamic web application with live GPS Salah timings, Ramadan 2027 live countdown & tracker, Masnoon Duas, Al-Quran with Urdu/English translations & audio, Hadith Explorer, and Qibla compass.",
+      "author": {
+        "@type": "Person",
+        "name": "Muhammad Rizwan"
+      },
+      "inLanguage": ["en", "ar", "ur"]
+    }
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link class="rounded-full" rel="icon" href="logo.png" type="image/png" />
     <link rel="manifest" href="manifest.json">
@@ -140,7 +178,8 @@
         }
 
         /* Discourage casual copying; this is not a security boundary. */
-        body.nur-copy-guard { -webkit-touch-callout:none; }
+        body.nur-copy-guard, body { -webkit-touch-callout:none; -webkit-user-select:none; -moz-user-select:none; -ms-user-select:none; user-select:none; }
+        input, textarea, select { -webkit-user-select:text !important; user-select:text !important; }
 
     </style>
 </head>
@@ -164,6 +203,8 @@
             <div class="hidden lg:flex items-center gap-1 text-xs font-extrabold text-slate-600">
                 <button onclick="openWorkspaceTool('quran')" class="px-3 py-2 rounded-xl hover:bg-emerald-50 hover:text-emerald-600 transition">Quran</button>
                 <button onclick="openWorkspaceTool('hadith')" class="px-3 py-2 rounded-xl hover:bg-emerald-50 hover:text-emerald-600 transition">Hadith</button>
+                <button onclick="openWorkspaceTool('masnoon_duas')" class="px-3 py-2 rounded-xl hover:bg-emerald-50 hover:text-emerald-600 transition">Masnoon Duas</button>
+                <button onclick="openWorkspaceTool('ramadan_hub')" class="px-3 py-2 rounded-xl bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500 hover:text-white transition">Ramadan 2027</button>
                 <a href="#masjid-finder-section" class="px-3 py-2 rounded-xl hover:bg-emerald-50 hover:text-emerald-600 transition">Nearby Masjids</a>
                 <button onclick="openWorkspaceTool('qibla')" class="px-3 py-2 rounded-xl hover:bg-emerald-50 hover:text-emerald-600 transition">Qibla</button>
                 <button onclick="openWorkspaceTool('tasbeeh')" class="px-3 py-2 rounded-xl hover:bg-emerald-50 hover:text-emerald-600 transition">Tasbeeh</button>
@@ -419,7 +460,9 @@
                         <button onclick="openWorkspaceTool('daily_tracker')" data-ws-tab="daily_tracker" class="ws-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-black transition-colors shrink-0">Daily Ibadah</button>
                         <button onclick="openWorkspaceTool('quran')" data-ws-tab="quran" class="ws-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-black transition-colors shrink-0">Quran & Juz</button>
                         <button onclick="openWorkspaceTool('hadith')" data-ws-tab="hadith" class="ws-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-black transition-colors shrink-0">Hadith</button>
-                        <button onclick="openWorkspaceTool('adhkar')" data-ws-tab="adhkar" class="ws-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-black transition-colors shrink-0">Duas & Adhkar</button>
+                        <button onclick="openWorkspaceTool('masnoon_duas')" data-ws-tab="masnoon_duas" class="ws-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-black transition-colors shrink-0">Masnoon Duas</button>
+                        <button onclick="openWorkspaceTool('ramadan_hub')" data-ws-tab="ramadan_hub" class="ws-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-black transition-colors shrink-0">Ramadan 2027</button>
+                        <button onclick="openWorkspaceTool('adhkar')" data-ws-tab="adhkar" class="ws-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-black transition-colors shrink-0">Rabbana Duas</button>
                         <button onclick="openWorkspaceTool('morning_adhkar')" data-ws-tab="morning_adhkar" class="ws-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-black transition-colors shrink-0">Morning/Evening</button>
                         <button onclick="openWorkspaceTool('wudu_salah')" data-ws-tab="wudu_salah" class="ws-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-black transition-colors shrink-0">Wudu & Salah</button>
                         <button onclick="openWorkspaceTool('tasbeeh')" data-ws-tab="tasbeeh" class="ws-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-black transition-colors shrink-0">Tasbeeh</button>
@@ -453,7 +496,9 @@
                     <button onclick="toggleSidebar(false); openWorkspaceTool('quran')" class="nur-drawer-link text-left"><i class="fa-solid fa-book-quran w-6 text-emerald-600"></i> Al-Quran, Juz & Search</button>
                     <button onclick="toggleSidebar(false); openWorkspaceTool('hadith')" class="nur-drawer-link text-left"><i class="fa-solid fa-book-open w-6 text-emerald-600"></i> Realtime Hadith Explorer</button>
                     <button onclick="toggleSidebar(false); openWorkspaceTool('wudu_salah')" class="nur-drawer-link text-left"><i class="fa-solid fa-droplet w-6 text-emerald-600"></i> Wudu & Salah Guide</button>
-                    <button onclick="toggleSidebar(false); openWorkspaceTool('adhkar')" class="nur-drawer-link text-left"><i class="fa-solid fa-hands-praying w-6 text-emerald-600"></i> Prophetic Duas & Adhkar</button>
+                    <button onclick="toggleSidebar(false); openWorkspaceTool('masnoon_duas')" class="nur-drawer-link text-left"><i class="fa-solid fa-hands-praying w-6 text-emerald-600"></i> Masnoon Duas (مسنون دعائیں)</button>
+                    <button onclick="toggleSidebar(false); openWorkspaceTool('ramadan_hub')" class="nur-drawer-link text-left"><i class="fa-solid fa-moon w-6 text-emerald-600"></i> Ramadan 2027 Hub & Tracker</button>
+                    <button onclick="toggleSidebar(false); openWorkspaceTool('adhkar')" class="nur-drawer-link text-left"><i class="fa-solid fa-book-open-reader w-6 text-emerald-600"></i> Quranic Rabbana Duas</button>
                     <button onclick="toggleSidebar(false); openWorkspaceTool('tasbeeh')" class="nur-drawer-link text-left"><i class="fa-solid fa-circle-dot w-6 text-emerald-600"></i> Smart Tasbeeh Counter</button>
                     <button onclick="toggleSidebar(false); openWorkspaceTool('qibla')" class="nur-drawer-link text-left"><i class="fa-solid fa-compass w-6 text-emerald-600"></i> Live Qibla Compass</button>
                     <button onclick="toggleSidebar(false); openWorkspaceTool('names')" class="nur-drawer-link text-left"><i class="fa-solid fa-star-and-crescent w-6 text-emerald-600"></i> 99 Names of Allah</button>
@@ -748,6 +793,18 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     
+                                        <button onclick="openWorkspaceTool('masnoon_duas')" class="text-left glass-card p-8 rounded-3xl block group hover:border-emerald-500/60 transition-colors shadow-sm">
+                        <div class="w-12 h-12 bg-slate-900 text-emerald-400 rounded-2xl flex items-center justify-center text-xl mb-6 shadow-md transition-colors group-hover:bg-emerald-500 group-hover:text-white"><i class="fa-solid fa-hands-praying"></i></div>
+                        <h4 class="serif text-xl font-black text-slate-900 group-hover:text-emerald-600 transition-colors">Masnoon Duas (مسنون دعائیں)</h4>
+                        <p class="text-slate-400 text-xs mt-2 font-medium leading-relaxed">Ayat-ul-Kursi, Dua-e-Qunoot, Masjid entry/exit, sleeping, waking, travelling, eating & daily Sunnah supplications with Urdu & English.</p>
+                    </button>
+
+                    <button onclick="openWorkspaceTool('ramadan_hub')" class="text-left glass-card p-8 rounded-3xl block group hover:border-emerald-500/60 transition-colors shadow-sm">
+                        <div class="w-12 h-12 bg-slate-900 text-emerald-400 rounded-2xl flex items-center justify-center text-xl mb-6 shadow-md transition-colors group-hover:bg-emerald-500 group-hover:text-white"><i class="fa-solid fa-moon"></i></div>
+                        <h4 class="serif text-xl font-black text-slate-900 group-hover:text-emerald-600 transition-colors">Ramadan 2027 Hub & Tracker</h4>
+                        <p class="text-slate-400 text-xs mt-2 font-medium leading-relaxed">Live Ramadan 2027 countdown, real-time Sehri & Iftar timings from GPS, Sehri/Iftar/Laylat-ul-Qadr duas, and 30-Day Roza & Taraweeh tracker.</p>
+                    </button>
+
                     <button onclick="openWorkspaceTool('daily_tracker')" class="text-left glass-card p-8 rounded-3xl block group hover:border-emerald-500/60 transition-colors shadow-sm">
                         <div class="w-12 h-12 bg-slate-900 text-emerald-400 rounded-2xl flex items-center justify-center text-xl mb-6 shadow-md"><i class="fa-solid fa-list-check"></i></div>
                         <h4 class="serif text-xl font-black text-slate-900 group-hover:text-emerald-600 transition-colors">Daily Ibadah Tracker</h4>
@@ -902,6 +959,7 @@
             wuduProgress: {},
             sadaqahLog: { totalGiven: 0, entries: [] },
             dailyIbadah: { date: '', done: {} },
+            ramadan2027: { fasts: {}, taraweeh: {}, quranJuz: {}, charityDays: {} },
             bookmarks: { ayah: [], hadith: [] },
             appUsage: { totalSeconds: 0 },
             streakCounter: { currentStreak: 1, bestStreak: 1, lastActiveDate: '' },
@@ -1468,15 +1526,82 @@
             triggerSalahAlarmAlert('Test Alarm', new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }));
         }
 
+        let lastPreAlertKey = '';
+
+        function sendSystemPushNotification(title, body) {
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    new Notification(title, {
+                        body,
+                        icon: 'logo.png',
+                        badge: 'logo.png',
+                        requireInteraction: true
+                    });
+                } catch (_) {}
+            }
+        }
+
+        function speakArabicDua(text, globalAyahNo = null) {
+            try {
+                activeAudioPlayer.pause();
+                if (window.speechSynthesis) window.speechSynthesis.cancel();
+            } catch (_) {}
+
+            if (globalAyahNo) {
+                playAudioSafely(`https://cdn.islamic.network/quran/audio/128/ar.alafasy/${globalAyahNo}.mp3`, 'عربی تلاوت چل رہی ہے...');
+                return;
+            }
+
+            if ('speechSynthesis' in window) {
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'ar-SA';
+                utter.rate = 0.85;
+                const voices = window.speechSynthesis.getVoices();
+                const arVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ar'));
+                if (arVoice) utter.voice = arVoice;
+                window.speechSynthesis.speak(utter);
+                showToast('دعا کی عربی آڈیو چل رہی ہے...');
+            } else {
+                showToast('آپ کا براؤزر عربی وائس کو سپورٹ نہیں کرتا');
+            }
+        }
+
+        function stopAllDuaAudio() {
+            try {
+                activeAudioPlayer.pause();
+                if (window.speechSynthesis) window.speechSynthesis.cancel();
+                showToast('آڈیو روک دی گئی');
+            } catch (_) {}
+        }
+
         function checkAndTriggerBackgroundAlarms(now) {
             if (!nurNotificationsEnabled()) return;
             if (Object.keys(prayerAlarmsBuffer).length === 0) return;
+
             const currentTimeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+            const inFiveMin = new Date(now.getTime() + 5 * 60000);
+            const fiveMinStr = `${String(inFiveMin.getHours()).padStart(2,'0')}:${String(inFiveMin.getMinutes()).padStart(2,'0')}`;
+
             for (const prayer in prayerAlarmsBuffer) {
                 if (prayerAlarmsBuffer[prayer] === currentTimeStr && lastNotifiedPrayer !== `${dayKey()}-${prayer}`) {
                     lastNotifiedPrayer = `${dayKey()}-${prayer}`;
-                    triggerSalahAlarmAlert(prayer, prayerAlarmsBuffer[prayer]);
+                    const label = prayer === 'Maghrib' ? 'Maghrib / Iftar Time' : `${prayer} Salah`;
+                    triggerSalahAlarmAlert(label, prayerAlarmsBuffer[prayer]);
                 }
+
+                if (prayerAlarmsBuffer[prayer] === fiveMinStr && lastPreAlertKey !== `${dayKey()}-pre-${prayer}`) {
+                    lastPreAlertKey = `${dayKey()}-pre-${prayer}`;
+                    const preTitle = `NUR Reminder — ${prayer} in 5 Minutes`;
+                    const preBody = `${prayer} Azan is at ${prayerAlarmsBuffer[prayer]}. Prepare for Wudu & Salah.`;
+                    sendSystemPushNotification(preTitle, preBody);
+                    showToast(preTitle);
+                }
+            }
+
+            const imsakTime = document.getElementById('live-imsak-time')?.innerText?.trim();
+            if (imsakTime && imsakTime === currentTimeStr && lastNotifiedPrayer !== `${dayKey()}-Imsak`) {
+                lastNotifiedPrayer = `${dayKey()}-Imsak`;
+                triggerSalahAlarmAlert('Sehri Ends (Imsak)', imsakTime);
             }
         }
 
@@ -1974,6 +2099,521 @@ ${en}
             else if (tool === 'morning_adhkar') await renderMorningEveningAdhkarTool(body);
             else if (tool === 'fasting') renderFastingPillarsTool(body);
             else if (tool === 'daily_tracker') renderDailyIbadahTool(body);
+            else if (tool === 'masnoon_duas') renderMasnoonDuasTool(body);
+            else if (tool === 'ramadan_hub') await renderRamadan2027HubTool(body);
+        }
+
+        
+        const MASNOON_DUAS_DB = [
+            {
+                id: 'ayatul_kursi',
+                category: 'Protection & Quran',
+                title: 'Ayat-ul-Kursi (آیۃ الکرسی)',
+                ref: 'Surah Al-Baqarah (2:255) • Sahih Muslim',
+                arabic: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ',
+                urdu: 'اللہ کے سوا کوئی معبود نہیں، وہ زندہ ہے، سب کا تھامنے والا ہے، اسے نہ اونگھ آتی ہے نہ نیند، اسی کا ہے جو کچھ آسمانوں میں ہے اور جو کچھ زمین میں ہے، کون ہے جو اس کی اجازت کے بغیر اس کے پاس سفارش کر سکے، وہ جانتا ہے جو کچھ ان کے سامنے ہے اور جو کچھ ان کے پیچھے ہے، اور وہ اس کے علم میں سے کسی چیز کا احاطہ نہیں کر سکتے مگر جتنا وہ چاہے، اس کی کرسی نے آسمانوں اور زمین کو گھیر رکھا ہے، اور ان دونوں کی حفاظت اسے تھکاتی نہیں، اور وہی بلند مرتبہ عظمت والا ہے۔',
+                english: 'Allah! There is no deity except Him, the Ever-Living, the Sustainer of existence. Neither drowsiness overtakes Him nor sleep. To Him belongs whatever is in the heavens and whatever is on the earth. Who is it that can intercede with Him except by His permission? He knows what is before them and what will be after them, and they encompass not a thing of His knowledge except for what He wills. His Kursi extends over the heavens and the earth, and their preservation tires Him not. And He is the Most High, the Most Great.',
+                audioGlobalNo: 262
+            },
+            {
+                id: 'dua_qunoot',
+                category: 'Salah & Witr',
+                title: 'Dua-e-Qunoot (دعائے قنوت — وتر)',
+                ref: 'Sunan Abi Dawud 1425 • Mishkat al-Masabih',
+                arabic: 'اللَّهُمَّ إِنَّا نَسْتَعِينُكَ وَنَسْتَغْفِرُكَ وَنُؤْمِنُ بِكَ وَنَتَوَكَّلُ عَلَيْكَ وَنُثْنِي عَلَيْكَ الْخَيْرَ وَنَشْكُرُكَ وَلَا نَكْفُرُكَ وَنَخْلَعُ وَنَتْرُكُ مَنْ يَفْجُرُكَ اللَّهُمَّ إِيَّاكَ نَعْبُدُ وَلَكَ نُصَلِّي وَنَسْجُدُ وَإِلَيْكَ نَسْعَى وَنَحْفِدُ وَنَرْجُو رَحْمَتَكَ وَنَخْشَى عَذَابَكَ إِنَّ عَذَابَكَ بِالْكُفَّارِ مُلْحِقٌ',
+                urdu: 'اے اللہ! ہم تجھ سے مدد مانگتے ہیں اور تجھ سے بخشش چاہتے ہیں اور تجھ پر ایمان لاتے ہیں اور تجھ پر بھروسہ کرتے ہیں اور تیری بہترین تعریف کرتے ہیں اور تیرا شکر ادا کرتے ہیں اور تیری ناشکری نہیں کرتے، اور ہم الگ کرتے ہیں اور چھوڑتے ہیں اس شخص کو جو تیری نافرمانی کرے۔ اے اللہ! ہم تیری ہی عبادت کرتے ہیں اور تیرے ہی لیے نماز پڑھتے ہیں اور سجدہ کرتے ہیں اور تیری ہی طرف دوڑتے اور جھپٹتے ہیں اور تیری رحمت کے امیدوار ہیں اور تیرے عذاب سے ڈرتے ہیں، بے شک تیرا عذاب کافروں کو پہنچنے والا ہے۔',
+                english: 'O Allah! We seek Your help, ask Your forgiveness, believe in You, rely upon You, praise You with all good, thank You and are not ungrateful to You, and we disassociate from and leave whoever disobeys You. O Allah! You alone we worship, to You we pray and prostrate, toward You we strive and hasten, we hope for Your mercy and fear Your punishment; indeed, Your punishment overtakes the disbelievers.'
+            },
+            {
+                id: 'masjid_going',
+                category: 'Masjid Duas',
+                title: 'Masjid Jate Waqt Ki Dua (مسجد جاتے وقت کی دعا)',
+                ref: 'Sahih Muslim 763',
+                arabic: 'اللَّهُمَّ اجْعَلْ فِي قَلْبِي نُورًا، وَفِي لِسَانِي نُورًا، وَفِي سَمْعِي نُورًا، وَفِي بَصَرِي نُورًا، وَمِنْ فَوْقِي نُورًا، وَمِنْ تَحْتِي نُورًا، وَعَنْ يَمِينِي نُورًا، وَعَنْ شِمَالِي نُورًا، وَمِنْ أَمَامِي نُورًا، وَمِنْ خَلْفِي نُورًا، وَاجْعَلْ فِي نَفْسِي نُورًا، وَأَعْظِمْ لِي نُورًا',
+                urdu: 'اے اللہ! میرے دل میں نور پیدا فرما، میری زبان میں نور، میرے کانوں میں نور، میری آنکھوں میں نور، میرے اوپر نور، میرے نیچے نور، میرے دائیں نور، میرے بائیں نور، میرے آگے نور، میرے پیچھے نور، میری جان میں نور پیدا فرما اور میرے لیے نور کو بہت زیادہ فرما۔',
+                english: 'O Allah, place light in my heart, light in my tongue, light in my hearing, light in my sight, light above me, light below me, light on my right, light on my left, light in front of me, light behind me, place light in my soul, and magnify light for me.'
+            },
+            {
+                id: 'masjid_enter',
+                category: 'Masjid Duas',
+                title: 'Masjid Mein Dakhil Hone Ki Dua (مسجد میں داخل ہونے کی دعا)',
+                ref: 'Sahih Muslim 713',
+                arabic: 'بِسْمِ اللَّهِ وَالصَّلَاةُ وَالسَّلَامُ عَلَى رَسُولِ اللَّهِ، اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ',
+                urdu: 'اللہ کے نام سے، اور درود و سلام ہو اللہ کے رسول پر۔ اے اللہ! میرے لیے اپنی رحمت کے دروازے کھول دے۔',
+                english: 'In the name of Allah, and peace and blessings be upon the Messenger of Allah. O Allah, open the gates of Your mercy for me.'
+            },
+            {
+                id: 'masjid_exit',
+                category: 'Masjid Duas',
+                title: 'Masjid Se Nikalne Ki Dua (مسجد سے نکلنے کی دعا)',
+                ref: 'Sahih Muslim 713',
+                arabic: 'بِسْمِ اللَّهِ وَالصَّلَاةُ وَالسَّلَامُ عَلَى رَسُولِ اللَّهِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ فَضْلِكَ',
+                urdu: 'اللہ کے نام سے، اور درود و سلام ہو اللہ کے رسول پر۔ اے اللہ! بے شک میں تجھ سے تیرا فضل مانگتا ہوں۔',
+                english: 'In the name of Allah, and peace and blessings be upon the Messenger of Allah. O Allah, I ask You from Your bounty.'
+            },
+            {
+                id: 'after_azan',
+                category: 'Masjid Duas',
+                title: 'Azan Ke Baad Ki Dua (اذان کے بعد کی دعا)',
+                ref: 'Sahih al-Bukhari 614',
+                arabic: 'اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
+                urdu: 'اے اللہ! اس کامل پکار اور قائم ہونے والی نماز کے رب، حضرت محمد ﷺ کو وسیلہ اور فضیلت عطا فرما، اور انہیں مقامِ محمود پر فائز فرما جس کا تو نے ان سے وعدہ کیا ہے۔',
+                english: 'O Allah, Lord of this perfect call and established prayer, grant Muhammad the intercession and favor, and raise him to the honored station You have promised him.'
+            },
+            {
+                id: 'home_enter',
+                category: 'Home & Daily Life',
+                title: 'Ghar Mein Dakhil Hone Ki Dua (گھر میں داخل ہونے کی دعا)',
+                ref: 'Sunan Abi Dawud 5096',
+                arabic: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَ الْمَوْلِجِ وَخَيْرَ الْمَخْرَجِ، بِسْمِ اللَّهِ وَلَجْنَا، وَبِسْمِ اللَّهِ خَرَجْنَا، وَعَلَى اللَّهِ رَبِّنَا تَوَكَّلْنَا',
+                urdu: 'اے اللہ! میں تجھ سے داخل ہونے کی بھلائی اور نکلنے کی بھلائی مانگتا ہوں، اللہ کے نام سے ہم داخل ہوئے اور اللہ کے نام سے ہم نکلے، اور اپنے رب اللہ ہی پر ہم نے بھروسہ کیا۔',
+                english: 'O Allah, I ask You for the best of entering and the best of exiting. In the name of Allah we enter, in the name of Allah we leave, and upon Allah our Lord we rely.'
+            },
+            {
+                id: 'home_exit',
+                category: 'Home & Daily Life',
+                title: 'Ghar Se Nikalne Ki Dua (گھر سے نکلنے کی دعا)',
+                ref: 'Sunan Abi Dawud 5095 • Tirmidhi 3426',
+                arabic: 'بِسْمِ اللَّهِ تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
+                urdu: 'اللہ کے نام سے، میں نے اللہ پر بھروسہ کیا، اور گناہوں سے بچنے کی طاقت اور نیکی کرنے کی قوت صرف اللہ ہی کی توفیق سے ہے۔',
+                english: 'In the name of Allah, I place my trust in Allah, and there is no might nor power except with Allah.'
+            },
+            {
+                id: 'before_sleep',
+                category: 'Sleep & Waking',
+                title: 'Sone Se Pehle Ki Dua (سونے سے پہلے کی دعا)',
+                ref: 'Sahih al-Bukhari 6324',
+                arabic: 'اللَّهُمَّ بِاسْمِكَ أَمُوتُ وَأَحْيَا',
+                urdu: 'اے اللہ! تیرے ہی نام کے ساتھ میں مرتا ہوں (سوتا ہوں) اور زندہ ہوتا ہوں (جاگتا ہوں)۔',
+                english: 'O Allah, in Your name I die and I live.'
+            },
+            {
+                id: 'after_waking',
+                category: 'Sleep & Waking',
+                title: 'Neend Se Jaagne Ki Dua (نیند سے بیدار ہونے کی دعا)',
+                ref: 'Sahih al-Bukhari 6312',
+                arabic: 'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ',
+                urdu: 'تمام تعریفیں اللہ کے لیے ہیں جس نے ہمیں مارنے (سلانے) کے بعد زندہ کیا اور اسی کی طرف اٹھ کر جانا ہے۔',
+                english: 'All praise is for Allah who gave us life after having taken it from us and unto Him is the resurrection.'
+            },
+            {
+                id: 'before_meal',
+                category: 'Food & Drink',
+                title: 'Khana Khane Se Pehle Ki Dua (کھانا کھانے سے پہلے کی دعا)',
+                ref: 'Sunan Abi Dawud 3767',
+                arabic: 'بِسْمِ اللَّهِ وَعَلَى بَرَكَةِ اللَّهِ',
+                urdu: 'اللہ کے نام سے اور اللہ کی برکت پر (کھانا شروع کرتا ہوں)۔ (اگر شروع میں بھول جائیں تو: بِسْمِ اللَّهِ أَوَّلَهُ وَآخِرَهُ)',
+                english: 'In the name of Allah and with the blessings of Allah. (If forgotten at start: Bismillahi awwalahu wa akhirahu).'
+            },
+            {
+                id: 'after_meal',
+                category: 'Food & Drink',
+                title: 'Khana Khane Ke Baad Ki Dua (کھانا کھانے کے بعد کی دعا)',
+                ref: 'Sunan Abi Dawud 4023 • Tirmidhi 3458',
+                arabic: 'الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنَا وَسَقَانَا وَجَعَلَنَا مُسْلِمِينَ',
+                urdu: 'تمام تعریفیں اس اللہ کے لیے ہیں جس نے ہمیں کھلایا اور پلایا اور ہمیں مسلمان بنایا۔',
+                english: 'All praise is due to Allah who has fed us and given us drink and made us Muslims.'
+            },
+            {
+                id: 'travel_dua',
+                category: 'Travel & Safety',
+                title: 'Safar Ki Dua (سفر کی دعا)',
+                ref: 'Sahih Muslim 1342',
+                arabic: 'سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُونَ',
+                urdu: 'پاک ہے وہ ذات جس نے اس سواری کو ہمارے بس میں کر دیا حالانکہ ہم اسے قابو کرنے والے نہ تھے، اور بے شک ہم اپنے رب ہی کی طرف لوٹ کر جانے والے ہیں۔',
+                english: 'Glory be to Him who has subjected this to us, and we could never have it by our efforts. And verily, to our Lord we indeed are to return.'
+            },
+            {
+                id: 'washroom_enter',
+                category: 'Home & Daily Life',
+                title: 'Bait-ul-Khala Jate Waqt Ki Dua (بیت الخلاء میں داخل ہونے کی دعا)',
+                ref: 'Sahih al-Bukhari 142',
+                arabic: 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْخُبُثِ وَالْخَبَائِثِ',
+                urdu: 'اے اللہ! میں ناپاک جنوں (نر و مادہ شیاطین) سے تیری پناہ مانگتا ہوں۔',
+                english: 'O Allah, I seek refuge with You from all evil and evil-doers.'
+            },
+            {
+                id: 'washroom_exit',
+                category: 'Home & Daily Life',
+                title: 'Bait-ul-Khala Se Nikalne Ki Dua (بیت الخلاء سے نکلنے کی دعا)',
+                ref: 'Sunan Abi Dawud 30 • Tirmidhi 7',
+                arabic: 'غُفْرَانَكَ الْحَمْدُ لِلَّهِ الَّذِي أَذْهَبَ عَنِّي الْأَذَى وَعَافَانِي',
+                urdu: 'اے اللہ! میں تیری بخشش چاہتا ہوں، تمام تعریفیں اللہ کے لیے ہیں جس نے مجھ سے تکلیف دہ چیز دور کی اور مجھے عافیت عطا فرمائی۔',
+                english: 'I seek Your forgiveness. All praise is due to Allah who removed harm from me and granted me health.'
+            },
+            {
+                id: 'sayyid_istighfar',
+                category: 'Protection & Quran',
+                title: 'Sayyid-ul-Istighfar (سید الاستغفار)',
+                ref: 'Sahih al-Bukhari 6306',
+                arabic: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',
+                urdu: 'اے اللہ! تو میرا رب ہے، تیرے سوا کوئی معبود نہیں، تو نے مجھے پیدا کیا اور میں تیرا بندہ ہوں، اور میں اپنی طاقت کے مطابق تیرے عہد اور وعدے پر قائم ہوں، میں اپنے کیے ہوئے برے اعمال کے شر سے تیری پناہ مانگتا ہوں، میں اپنے اوپر تیری نعمتوں کا اقرار کرتا ہوں اور اپنے گناہوں کا اعتراف کرتا ہوں، پس تو مجھے بخش دے کیونکہ تیرے سوا گناہوں کو کوئی معاف نہیں کر سکتا۔',
+                english: 'O Allah, You are my Lord, none has the right to be worshipped except You. You created me and I am Your servant, and I abide to Your covenant and promise as best I can. I seek refuge in You from the evil of what I have done. I acknowledge Your favor upon me and I acknowledge my sin, so forgive me, for verily none can forgive sin except You.'
+            }
+        ];
+
+        let activeMasnoonCategory = 'All';
+
+        function renderMasnoonDuasTool(container) {
+            if (!container) return;
+            document.getElementById('ws-header-icon').className = 'fa-solid fa-hands-praying';
+            document.getElementById('ws-header-title').innerText = 'Masnoon Duas (مسنون دعائیں)';
+            document.getElementById('ws-header-subtitle').innerText = 'Ayat-ul-Kursi • Dua-e-Qunoot • Masjid, Sleep, Travel & Daily Sunnah Duas';
+
+            const categories = ['All', 'Protection & Quran', 'Salah & Witr', 'Masjid Duas', 'Home & Daily Life', 'Sleep & Waking', 'Food & Drink', 'Travel & Safety'];
+
+            container.innerHTML = `
+                <div class="space-y-5 w-full min-w-0">
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <input id="masnoon-search-input" type="search" oninput="filterMasnoonDuasList()" placeholder="Search Masnoon Dua (e.g., Ayat ul Kursi, Qunoot, Masjid, Sone, Khana, Safar)..." class="w-full flex-1 px-4 py-3 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold bg-slate-50 outline-none">
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${categories.map(cat => `
+                                <button onclick="setMasnoonCategory('${cat}')" class="px-3 py-1.5 rounded-xl text-[11px] font-black transition-colors ${activeMasnoonCategory === cat ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${cat}</button>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div id="masnoon-duas-cards" class="space-y-4"></div>
+                </div>
+            `;
+            filterMasnoonDuasList();
+        }
+
+        function setMasnoonCategory(cat) {
+            activeMasnoonCategory = cat;
+            renderMasnoonDuasTool(document.getElementById('ws-body-container'));
+        }
+
+        function copyMasnoonDua(id) {
+            const d = MASNOON_DUAS_DB.find(x => x.id === id);
+            if (!d) return;
+            const text = `${d.title}
+
+${d.arabic}
+
+${d.urdu}
+
+${d.english}
+(${d.ref})`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => showToast('Masnoon Dua copied')).catch(() => {});
+            }
+        }
+
+        function filterMasnoonDuasList() {
+            const box = document.getElementById('masnoon-duas-cards');
+            if (!box) return;
+            const q = (document.getElementById('masnoon-search-input')?.value || '').trim().toLowerCase();
+            const items = MASNOON_DUAS_DB.filter(d => {
+                const matchCat = activeMasnoonCategory === 'All' || d.category === activeMasnoonCategory;
+                const matchQ = !q || d.title.toLowerCase().includes(q) || d.english.toLowerCase().includes(q) || d.urdu.includes(q) || d.arabic.includes(q) || d.category.toLowerCase().includes(q);
+                return matchCat && matchQ;
+            });
+
+            if (items.length === 0) {
+                box.innerHTML = `<div class="p-8 bg-white rounded-2xl border border-slate-200 text-center text-xs font-bold text-slate-500">No Masnoon Dua matched your search.</div>`;
+                return;
+            }
+
+            box.innerHTML = items.map(d => `
+                <article class="bg-white p-5 sm:p-7 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase tracking-wider mr-2">${d.category}</span>
+                            <span class="text-[11px] font-bold text-slate-400">${d.ref}</span>
+                            <h4 class="serif text-lg sm:text-xl font-black text-slate-900 mt-1.5">${d.title}</h4>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick='speakArabicDua(${JSON.stringify(d.arabic)}, ${d.audioGlobalNo || "null"})' class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black transition-colors"><i class="fa-solid fa-volume-high mr-1"></i>Listen</button>
+                            <button onclick="stopAllDuaAudio()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-black transition-colors" title="Stop Audio"><i class="fa-solid fa-stop"></i></button>
+                            <button onclick="copyMasnoonDua('${d.id}')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-[11px] font-black transition-colors"><i class="fa-regular fa-copy mr-1"></i>Copy</button>
+                        </div>
+                    </div>
+                    <p class="arabic text-2xl sm:text-3xl text-right text-slate-950 leading-loose" dir="rtl" lang="ar">${d.arabic}</p>
+                    <div class="space-y-2.5 border-l-2 border-emerald-500/40 pl-4">
+                        <p class="urdu text-base sm:text-lg text-right text-emerald-900 font-bold" dir="rtl" lang="ur">${d.urdu}</p>
+                        <p class="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">${d.english}</p>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        const RAMADAN_DUAS_DB = [
+            {
+                title: 'Sehri / Fasting Niyyah Dua (سحری اور روزہ رکھنے کی نیت)',
+                ref: 'Authentic Sunnah Intention',
+                arabic: 'وَبِصَوْمِ غَدٍ نَّوَيْتُ مِنْ شَهْرِ رَمَضَانَ',
+                urdu: 'اور میں نے ماہِ رمضان کے کل کے روزے کی نیت کی۔',
+                english: 'I intend to keep the fast for tomorrow in the month of Ramadan.'
+            },
+            {
+                title: 'Iftar Dua — Breaking Fast (افطار کی مسنون دعا)',
+                ref: 'Sunan Abi Dawud 2357 (Sahih)',
+                arabic: 'ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ',
+                urdu: 'پیاس بجھ گئی، رگیں تر ہو گئیں، اور ان شاء اللہ اجر ثابت ہو گیا۔',
+                english: 'The thirst has gone, the veins are moistened, and the reward is confirmed, if Allah wills.'
+            },
+            {
+                title: 'Second Iftar Supplication (افطار کے وقت کی دوسری دعا)',
+                ref: 'Sunan Abi Dawud 2358',
+                arabic: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ بِرَحْمَتِكَ الَّتِي وَسِعَتْ كُلَّ شَيْءٍ أَنْ تَغْفِرَ لِي',
+                urdu: 'اے اللہ! میں تجھ سے تیری اس رحمت کے واسطے سے جو ہر چیز پر چھائی ہوئی ہے، سوال کرتا ہوں کہ تو مجھے بخش دے۔',
+                english: 'O Allah, I ask You by Your mercy which encompasses all things, that You forgive me.'
+            },
+            {
+                title: 'Laylat-ul-Qadr Special Dua (شبِ قدر کی خاص دعا)',
+                ref: 'Jami at-Tirmidhi 3513 (Sahih)',
+                arabic: 'اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي',
+                urdu: 'اے اللہ! بے شک تو بہت معاف کرنے والا ہے، معاف کرنے کو پسند کرتا ہے، پس مجھے معاف فرما دے۔',
+                english: 'O Allah, You are Most Forgiving, and You love forgiveness; so forgive me.'
+            },
+            {
+                title: 'First Ashra Dua — Days 1–10 Mercy (پہلے عشرے کی دعا — رحمت)',
+                ref: 'Ramadan Supplication',
+                arabic: 'رَبِّ اغْفِرْ وَارْحَمْ وَأَنْتَ خَيْرُ الرَّاحِمِينَ',
+                urdu: 'اے میرے رب! مجھے بخش دے اور مجھ پر رحم فرما، اور تو سب رحم کرنے والوں سے بہتر ہے۔',
+                english: 'My Lord, forgive and have mercy, and You are the best of the merciful.'
+            },
+            {
+                title: 'Second Ashra Dua — Days 11–20 Forgiveness (دوسرے عشرے کی دعا — مغفرت)',
+                ref: 'Ramadan Supplication',
+                arabic: 'أَسْتَغْفِرُ اللَّهَ رَبِّي مِنْ كُلِّ ذَنْبٍ وَأَتُوبُ إِلَيْهِ',
+                urdu: 'میں اپنے رب اللہ سے ہر گناہ کی بخشش مانگتا ہوں اور اسی کی طرف توبہ کرتا ہوں۔',
+                english: 'I seek forgiveness from Allah, my Lord, from every sin and I turn to Him in repentance.'
+            },
+            {
+                title: 'Third Ashra Dua — Days 21–30 Salvation (تیسرے عشرے کی دعا — نجات)',
+                ref: 'Ramadan Supplication',
+                arabic: 'اللَّهُمَّ أَجِرْنِي مِنَ النَّارِ',
+                urdu: 'اے اللہ! مجھے جہنم کی آگ سے پناہ دے (نجات عطا فرما)۔',
+                english: 'O Allah, save me from the Fire of Hell.'
+            },
+            {
+                title: 'Tasbeeh-e-Taraweeh (تسبیحِ تراویح — ہر چار رکعت کے بعد)',
+                ref: 'Ramadan Taraweeh Sunnah Dhikr',
+                arabic: 'سُبْحَانَ ذِي الْمُلْكِ وَالْمَلَكُوتِ، سُبْحَانَ ذِي الْعِزَّةِ وَالْعَظَمَةِ وَالْهَيْبَةِ وَالْقُدْرَةِ وَالْكِبْرِيَاءِ وَالْجَبَرُوتِ، سُبْحَانَ الْمَلِكِ الْحَيِّ الَّذِي لَا يَنَامُ وَلَا يَمُوتُ، سُبُّوحٌ قُدُّوسٌ رَبُّنَا وَرَبُّ الْمَلَائِكَةِ وَالرُّوحِ، اللَّهُمَّ أَجِرْنَا مِنَ النَّارِ يَا مُجِيرُ يَا مُجِيرُ يَا مُجِيرُ',
+                urdu: 'پاک ہے وہ ذات جو ملک اور ملکوت کی مالک ہے، پاک ہے وہ ذات جو عزت، عظمت، ہیبت، قدرت، بڑائی اور جلال والی ہے، پاک ہے وہ زندہ بادشاہ جو نہ سوتا ہے اور نہ اسے موت آتی ہے، نہایت پاک اور مقدس ہے ہمارا رب اور فرشتوں اور روح (جبریل) کا رب۔ اے اللہ! ہمیں جہنم کی آگ سے پناہ دے، اے پناہ دینے والے، اے پناہ دینے والے، اے پناہ دینے والے۔',
+                english: 'Glory be to the Possessor of Sovereignty and Dominion; Glory be to the Possessor of Honor, Magnificence, Awe, Power, Greatness, and Omnipotence. Glory be to the Living Sovereign Who neither sleeps nor dies. Most Glorious, Most Holy is our Lord and the Lord of the angels and the Spirit. O Allah, save us from the Fire, O Granter of refuge!'
+            },
+            {
+                title: 'Dua After Taraweeh Prayer (نمازِ تراویح کے بعد کی جامع دعا)',
+                ref: 'Ramadan Qiyam-ul-Layl Supplication',
+                arabic: 'اللَّهُمَّ اجْعَلْنَا بِالْإِيمَانِ كَامِلِينَ، وَلِلْفَرَائِضِ مُؤَدِّينَ، وَلِلصَّلَاةِ حَافِظِينَ، وَلِلزَّكَاةِ فَاعِلِينَ، وَلِمَا عِنْدَكَ طَالِبِينَ، وَلِعَفْوِكَ رَاجِينَ، وَبِالْهُدَى مُتَمَسِّكِينَ، وَعَنِ اللَّغْوِ مُعْرِضِينَ، وَفِي الدُّنْيَا زَاهِدِينَ، وَفِي الْآخِرَةِ رَاغِبِينَ',
+                urdu: 'اے اللہ! ہمیں ایمان میں کامل بنا، فرائض ادا کرنے والا، نماز کی حفاظت کرنے والا، زکوٰۃ دینے والا، تیرے پاس جو اجر ہے اس کا طلبگار، تیری معافی کا امیدوار، ہدایت کو مضبوطی سے تھامنے والا، فضول باتوں سے منہ موڑنے والا، دنیا سے بے رغبت اور آخرت کی رغبت رکھنے والا بنا دے۔',
+                english: 'O Allah, make us complete in faith, fulfillers of obligatory duties, guardians of prayer, givers of Zakat, seekers of what is with You, hopeful of Your pardon, steadfast upon guidance, turning away from vain talk, detached from worldly greed, and eager for the Hereafter.'
+            },
+            {
+                title: 'Sehri & Pre-Dawn Istighfar (وقتِ سحر کا استغفار)',
+                ref: 'Surah Aal-e-Imran (3:17) • Sahih al-Bukhari',
+                arabic: 'رَبَّنَا إِنَّنَا آمَنَّا فَاغْفِرْ لَنَا ذُنُوبَنَا وَقِنَا عَذَابَ النَّارِ، أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ الَّذِي لَا إِلٰهَ إِلَّا هُوَ الْحَيَّ الْقَيُّومَ وَأَتُوبُ إِلَيْهِ',
+                urdu: 'اے ہمارے رب! بے شک ہم ایمان لائے پس ہمارے گناہ بخش دے اور ہمیں آگ کے عذاب سے بچا لے۔ میں عظمت والے اللہ سے بخشش مانگتا ہوں جس کے سوا کوئی معبود نہیں، جو ہمیشہ زندہ اور سب کا تھامنے والا ہے، اور میں اسی کی طرف توبہ کرتا ہوں۔',
+                english: 'Our Lord, indeed we have believed, so forgive us our sins and protect us from the punishment of the Fire. I seek forgiveness from Allah, the Magnificent, besides Whom there is no deity, the Ever-Living, the Sustainer, and I repent to Him.'
+            }
+        ];
+
+        let ramadanCountdownInterval = null;
+        let ramadan2027StartDateCache = null;
+
+        async function resolveRamadan2027StartDate() {
+            if (ramadan2027StartDateCache) return ramadan2027StartDateCache;
+            try {
+                // Hijri year 1448 Ramadan 1 corresponds to February 2027
+                const res = await fetchJSON('https://api.aladhan.com/v1/hToG/01-09-1448', 8000);
+                const g = res?.data?.gregorian;
+                if (g && g.date) {
+                    const [dd, mm, yyyy] = g.date.split('-').map(Number);
+                    ramadan2027StartDateCache = new Date(yyyy, mm - 1, dd, 0, 0, 0);
+                    return ramadan2027StartDateCache;
+                }
+            } catch (_) {}
+            // Fallback astronomical date for 1 Ramadan 1448 AH (February 8, 2027)
+            ramadan2027StartDateCache = new Date(2027, 1, 8, 0, 0, 0);
+            return ramadan2027StartDateCache;
+        }
+
+        function updateRamadan2027LiveClock() {
+            const target = ramadan2027StartDateCache || new Date(2027, 1, 8, 0, 0, 0);
+            const now = new Date();
+            const endRamadan = new Date(target.getTime() + 30 * 86400000);
+            const titleEl = document.getElementById('ramadan-2027-status-title');
+            const timerEl = document.getElementById('ramadan-2027-countdown');
+            if (!timerEl) return;
+
+            if (now < target) {
+                const diff = target - now;
+                const days = Math.floor(diff / 86400000);
+                const hrs = Math.floor((diff % 86400000) / 3600000).toString().padStart(2, '0');
+                const mins = Math.floor((diff % 3600000) / 60000).toString().padStart(2, '0');
+                const secs = Math.floor((diff % 60000) / 1000).toString().padStart(2, '0');
+                if (titleEl) titleEl.innerText = `Countdown to Ramadan 2027 (1 Ramadan 1448 AH • ${target.toDateString()})`;
+                timerEl.innerText = `${days}d : ${hrs}h : ${mins}m : ${secs}s`;
+            } else if (now >= target && now <= endRamadan) {
+                const currentDay = Math.min(30, Math.floor((now - target) / 86400000) + 1);
+                if (titleEl) titleEl.innerText = `Ramadan 2027 Mubarak! Currently Day ${currentDay} of 30 (1448 AH)`;
+                const iftarStr = prayerAlarmsBuffer.Maghrib || '';
+                if (iftarStr) {
+                    const [ih, im] = iftarStr.split(':').map(Number);
+                    const iftarDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), ih, im, 0);
+                    if (now < iftarDt) {
+                        const diff = iftarDt - now;
+                        const hrs = Math.floor(diff / 3600000).toString().padStart(2, '0');
+                        const mins = Math.floor((diff % 3600000) / 60000).toString().padStart(2, '0');
+                        const secs = Math.floor((diff % 60000) / 1000).toString().padStart(2, '0');
+                        timerEl.innerText = `Iftar in ${hrs}:${mins}:${secs}`;
+                    } else {
+                        timerEl.innerText = `Day ${currentDay} Completed • Taraweeh Time`;
+                    }
+                } else {
+                    timerEl.innerText = `Ramadan Day ${currentDay} / 30`;
+                }
+            } else {
+                if (titleEl) titleEl.innerText = 'Ramadan 1448 AH (2027) Cycle';
+                timerEl.innerText = 'Preparing Next Hijri Cycle';
+            }
+        }
+
+        function toggleRamadanDayStat(type, dayNum) {
+            if (!localState.ramadan2027) localState.ramadan2027 = { fasts: {}, taraweeh: {}, quranJuz: {}, charityDays: {} };
+            if (!localState.ramadan2027[type]) localState.ramadan2027[type] = {};
+            localState.ramadan2027[type][dayNum] = !localState.ramadan2027[type][dayNum];
+            saveLocalState(true);
+            renderRamadan2027HubTool(document.getElementById('ws-body-container'));
+        }
+
+        async function renderRamadan2027HubTool(container) {
+            if (!container) return;
+            document.getElementById('ws-header-icon').className = 'fa-solid fa-moon';
+            document.getElementById('ws-header-title').innerText = 'Ramadan 2027 Hub & Live Tracker';
+            document.getElementById('ws-header-subtitle').innerText = 'Live Sehri & Iftar Timings • Ramadan Duas • 30-Day Roza & Taraweeh Tracker';
+
+            const startDt = await resolveRamadan2027StartDate();
+            if (!localState.ramadan2027) localState.ramadan2027 = { fasts: {}, taraweeh: {}, quranJuz: {}, charityDays: {} };
+
+            const fastsDone = Object.values(localState.ramadan2027.fasts || {}).filter(Boolean).length;
+            const taraweehDone = Object.values(localState.ramadan2027.taraweeh || {}).filter(Boolean).length;
+            const juzDone = Object.values(localState.ramadan2027.quranJuz || {}).filter(Boolean).length;
+
+            const sehriEnd = document.getElementById('live-imsak-time')?.innerText || prayerAlarmsBuffer.Fajr || 'Sync GPS';
+            const fajrTime = prayerAlarmsBuffer.Fajr || 'Sync GPS';
+            const iftarTime = prayerAlarmsBuffer.Maghrib || 'Sync GPS';
+            const ishaTime = prayerAlarmsBuffer.Isha || 'Sync GPS';
+            const cityLabel = localState.location?.city ? `${localState.location.city}${localState.location.country ? ', ' + localState.location.country : ''}` : 'Tap Sync GPS for Local City Timings';
+
+            container.innerHTML = `
+                <div class="space-y-6 w-full min-w-0">
+                    <!-- Live Ramadan 2027 Hero Banner -->
+                    <div class="bg-slate-900 text-white p-6 sm:p-8 rounded-3xl space-y-5 relative overflow-hidden">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                            <div>
+                                <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black uppercase tracking-widest">Ramadan 1448 AH • 2027 Live Schedule</span>
+                                <h3 id="ramadan-2027-status-title" class="serif text-2xl sm:text-3xl font-black mt-2">Countdown to Ramadan 2027 (${startDt.toDateString()})</h3>
+                                <p class="text-xs text-slate-400 mt-1"><i class="fa-solid fa-location-dot text-emerald-400 mr-1"></i>${cityLabel}</p>
+                            </div>
+                            <div class="bg-white/5 border border-white/10 px-5 py-4 rounded-2xl text-center">
+                                <span class="text-[9px] uppercase tracking-widest text-slate-400 block">Live Realtime Timer</span>
+                                <div id="ramadan-2027-countdown" class="text-2xl sm:text-3xl font-mono font-black text-emerald-400 mt-1">Calculating...</div>
+                            </div>
+                        </div>
+
+                        <!-- Live Sehri / Iftar / Taraweeh Timings -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+                            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-center">
+                                <span class="text-[10px] font-black uppercase text-amber-300 block">Sehri Ends (Imsak)</span>
+                                <span class="text-xl sm:text-2xl font-mono font-black text-white mt-1 block">${sehriEnd}</span>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-center">
+                                <span class="text-[10px] font-black uppercase text-slate-300 block">Fajr Azan</span>
+                                <span class="text-xl sm:text-2xl font-mono font-black text-white mt-1 block">${fajrTime}</span>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 text-center">
+                                <span class="text-[10px] font-black uppercase text-emerald-300 block">Iftar (Maghrib)</span>
+                                <span class="text-xl sm:text-2xl font-mono font-black text-emerald-400 mt-1 block">${iftarTime}</span>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-center">
+                                <span class="text-[10px] font-black uppercase text-slate-300 block">Isha & Taraweeh</span>
+                                <span class="text-xl sm:text-2xl font-mono font-black text-white mt-1 block">${ishaTime}</span>
+                            </div>
+                        </div>
+
+                        ${!currentCoordinates ? `<div class="pt-1"><button onclick="requestLocationPermission().then(()=>openWorkspaceTool('ramadan_hub'))" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black transition-colors"><i class="fa-solid fa-location-crosshairs mr-1.5"></i>Sync Live GPS for Exact Sehri & Iftar Times</button></div>` : ''}
+                    </div>
+
+                    <!-- 30-Day Ramadan 2027 Interactive Tracker -->
+                    <div class="bg-white p-5 sm:p-7 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h4 class="serif text-xl sm:text-2xl font-black text-slate-900">Ramadan 2027 — 30-Day Worship Tracker</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">Tap each day to log your Roza (Fast), Taraweeh, and 1 Juz Quran completion.</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2 text-[11px] font-black">
+                                <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700">Fasts: ${fastsDone}/30</span>
+                                <span class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700">Taraweeh: ${taraweehDone}/30</span>
+                                <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700">Quran Juz: ${juzDone}/30</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2.5">
+                            ${Array.from({ length: 30 }, (_, idx) => {
+                                const day = idx + 1;
+                                const dDate = new Date(startDt.getTime() + idx * 86400000);
+                                const dateShort = dDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                                const fOn = Boolean(localState.ramadan2027.fasts?.[day]);
+                                const tOn = Boolean(localState.ramadan2027.taraweeh?.[day]);
+                                const qOn = Boolean(localState.ramadan2027.quranJuz?.[day]);
+                                return `
+                                    <div class="p-3 rounded-2xl border ${fOn ? 'bg-emerald-50/70 border-emerald-400' : 'bg-slate-50 border-slate-200'} space-y-2">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-xs font-black text-slate-900">Day ${day}</span>
+                                            <span class="text-[10px] font-bold text-slate-400">${dateShort}</span>
+                                        </div>
+                                        <div class="flex flex-col gap-1 text-[10px] font-black">
+                                            <button onclick="toggleRamadanDayStat('fasts', ${day})" class="w-full py-1 px-2 rounded-lg text-left flex justify-between items-center ${fOn ? 'bg-emerald-600 text-white' : 'bg-white text-slate-600 border border-slate-200'}">
+                                                <span>Roza</span><i class="fa-solid ${fOn ? 'fa-check' : 'fa-plus'}"></i>
+                                            </button>
+                                            <button onclick="toggleRamadanDayStat('taraweeh', ${day})" class="w-full py-1 px-2 rounded-lg text-left flex justify-between items-center ${tOn ? 'bg-amber-500 text-white' : 'bg-white text-slate-600 border border-slate-200'}">
+                                                <span>Taraweeh</span><i class="fa-solid ${tOn ? 'fa-check' : 'fa-plus'}"></i>
+                                            </button>
+                                            <button onclick="toggleRamadanDayStat('quranJuz', ${day})" class="w-full py-1 px-2 rounded-lg text-left flex justify-between items-center ${qOn ? 'bg-slate-900 text-emerald-400' : 'bg-white text-slate-600 border border-slate-200'}">
+                                                <span>Para ${day}</span><i class="fa-solid ${qOn ? 'fa-check' : 'fa-plus'}"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Ramadan Essential Duas (Sehri, Iftar, Ashras, Laylat-ul-Qadr) -->
+                    <div class="space-y-4">
+                        <div class="px-1">
+                            <span class="text-[10px] font-black uppercase tracking-widest text-emerald-600">Authentic Ramadan Supplications</span>
+                            <h4 class="serif text-2xl font-black text-slate-900">Sehri, Iftar, Ashra & Laylat-ul-Qadr Duas</h4>
+                        </div>
+                        ${RAMADAN_DUAS_DB.map(d => `
+                            <article class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <span class="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700">${d.ref}</span>
+                                        <h5 class="serif text-lg font-black text-slate-900 mt-1.5">${d.title}</h5>
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <button onclick='speakArabicDua(${JSON.stringify(d.arabic)}, null)' class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black transition-colors"><i class="fa-solid fa-volume-high mr-1"></i>Listen</button>
+                                        <button onclick="stopAllDuaAudio()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-black transition-colors" title="Stop Audio"><i class="fa-solid fa-stop"></i></button>
+                                    </div>
+                                </div>
+                                <p class="arabic text-2xl sm:text-3xl text-right text-slate-950 leading-loose" dir="rtl" lang="ar">${d.arabic}</p>
+                                <p class="urdu text-base text-right text-emerald-900 font-bold" dir="rtl" lang="ur">${d.urdu}</p>
+                                <p class="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">${d.english}</p>
+                            </article>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            updateRamadan2027LiveClock();
+            if (ramadanCountdownInterval) clearInterval(ramadanCountdownInterval);
+            ramadanCountdownInterval = setInterval(updateRamadan2027LiveClock, 1000);
         }
 
         const WUDU_STEPS_DATA = [
@@ -2880,6 +3520,14 @@ ${en}
         scheduleAlignedRealtimeLoop();
 
         window.addEventListener('load', async () => {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.getVoices();
+                window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+            }
+            if ('Notification' in window && Notification.permission === 'granted' && localStorage.getItem(NUR_NOTIFICATIONS_ENABLED_KEY) === null) {
+                localStorage.setItem(NUR_NOTIFICATIONS_ENABLED_KEY, 'true');
+                localState.permissions.notifications = true;
+            }
             touchDailyStreak();
             initLiveGreetingEngine();
             renderStateToDashboard(localState);
@@ -2900,19 +3548,43 @@ ${en}
     </script>
 
     <script>
-        // Casual-copy deterrents only. Browser developer tools/source cannot be securely blocked by client-side HTML.
-        document.addEventListener('contextmenu', e => e.preventDefault());
-        document.addEventListener('dragstart', e => {
-            if (e.target && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') e.preventDefault();
-        });
-        document.addEventListener('keydown', e => {
-            const key = String(e.key || '').toLowerCase();
-            if ((e.ctrlKey || e.metaKey) && ['u','s'].includes(key)) {
-                e.preventDefault();
-                showToast('This action is disabled on this page');
-            }
-        }, true);
-</script>
+        (function() {
+            document.body.classList.add('nur-copy-guard');
+            const warnProtected = () => {
+                if (typeof showToast === 'function') showToast('Protected Content — Source & Copying Disabled');
+            };
+            document.addEventListener('contextmenu', e => { e.preventDefault(); warnProtected(); }, true);
+            document.addEventListener('copy', e => {
+                const tag = e.target && e.target.tagName;
+                if (tag !== 'INPUT' && tag !== 'TEXTAREA') { e.preventDefault(); warnProtected(); }
+            }, true);
+            document.addEventListener('cut', e => {
+                const tag = e.target && e.target.tagName;
+                if (tag !== 'INPUT' && tag !== 'TEXTAREA') { e.preventDefault(); warnProtected(); }
+            }, true);
+            document.addEventListener('selectstart', e => {
+                const tag = e.target && e.target.tagName;
+                if (tag !== 'INPUT' && tag !== 'TEXTAREA') e.preventDefault();
+            }, true);
+            document.addEventListener('dragstart', e => {
+                if (e.target && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') e.preventDefault();
+            }, true);
+            document.addEventListener('keydown', e => {
+                const key = String(e.key || '').toLowerCase();
+                const ctrlOrMeta = e.ctrlKey || e.metaKey;
+                const isF12 = e.key === 'F12' || e.keyCode === 123;
+                const isDevToolsShortcut = ctrlOrMeta && e.shiftKey && ['i', 'j', 'c', 'k'].includes(key);
+                const isSourceOrSave = ctrlOrMeta && ['u', 's', 'p'].includes(key);
+                const isCopyAll = ctrlOrMeta && ['c', 'a', 'x'].includes(key) && (!e.target || (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA'));
+                if (isF12 || isDevToolsShortcut || isSourceOrSave || isCopyAll) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    warnProtected();
+                    return false;
+                }
+            }, true);
+        })();
+    </script>
 </body>
 </html>
 
