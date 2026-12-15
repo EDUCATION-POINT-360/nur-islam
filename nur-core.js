@@ -1,368 +1,1185 @@
+
 /**
- * NUR ISLAMIC PLATFORM - GLOBAL STATE, SUPABASE, REALTIME SYNC, AUTH & AUDIO ENGINE
- * Centralized State Machine for Synchronization, Multi-Tab Harmony, Offline Consistency, and Prayer Monitoring
+ * NUR ISLAMIC PLATFORM
+ * GLOBAL CORE ENGINE v3.0
+ * Supabase + Realtime + Auth + OneSignal + Offline Sync
+ * Quran + Hadith + Prayer + Tasbeeh + Bookmarks + Audio
  */
 
-// Safely inject Supabase CDN dependencies prior to core initiation if missing
-if (!window.supabase) {
-    const script = document.createElement('script');
-    script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
-    document.head.appendChild(script);
-}
+(function () {
+  "use strict";
 
-window.NurCore = (function () {
-    const STATE_KEY = 'nur_global_state';
-    
-    // Explicit production API credentials
-    const SUPABASE_URL = "https://njcnfxzwuzmfywvrdgub.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_Wd5JwhQnUL8fV8-wqGjrxw_5U0Oe3YQ";
-    
-    let supabaseClient = null;
-    let realtimeChannel = null; 
-    let adhanAudio = null;
-    let alarmCheckingInterval = null;
+  if (window.NurCore) {
+    console.warn("[NUR] Core already initialized.");
+    return;
+  }
 
-    // Standard public high-fidelity Adhan stream audio sources
-    const ADHAN_SOURCES = {
-        standard: "https://www.islamcan.com/audio/adhan/azan1.mp3",
-        fajr: "https://www.islamcan.com/audio/adhan/azan2.mp3"
-    };
+  const CONFIG = {
+    SUPABASE_URL: "https://hobepdyknlibhajehewz.supabase.co",
+    SUPABASE_KEY: "sb_publishable_rQD-wbZmPwlYxkCvnO3KsA_ATsweH-g",
 
-    // Unified Data Structure Schema incorporating all required metrics
-    const DEFAULT_STATE = {
-        user: { id: "guest_seeker", name: "Guest User", authenticated: false, activeProfile: "Local" },
-        readingHistory: { lastSurahId: null, lastSurahName: "", totalAyahsRead: 0, readingStreak: 0, completedSurahs: [], lastReadTimestamp: null, lastBookSlug: "", lastBookName: "", lastChapterId: null },
-        hadithState: { lastBookSlug: "", lastBookName: "", lastChapterId: null, totalHadithRead: 0 },
-        prayerHistory: {},     // Schema: { "DateString": { Fajr: true, Dhuhr: false, ... } }
-        tasbeehAnalytics: { totalCounts: 0, currentSessionGoal: 33, zikrRegistry: {}, dailyGoalsCompleted: 0 },
-        appUsage: { totalTimeSpent: 0, lastLogin: null, dailyStreak: 0 },
-        bookmarks: { quran: [], hadith: [], adkhar: [] },
-        settings: { notificationsEnabled: true, hapticFeedback: true, currentTheme: "default" }
-    };
+    STATE_KEY: "nur_global_state",
+    QUEUE_KEY: "nur_offline_queue",
+    VERSION: 3,
 
-    // Load Existing State & Auto-Migrate Legacy LocalStorage structures
-    let globalState = JSON.parse(localStorage.getItem(STATE_KEY));
+    CLOUD_TABLE: "user_analytics",
+    SYNC_DELAY: 900,
+    MAX_RETRIES: 8
+  };
 
-    if (!globalState) {
-        globalState = DEFAULT_STATE;
-        
-        // Safety Migration Pipeline for Legacy Quran variables
-        const legacySurahId = localStorage.getItem('lastReadId');
-        const legacySurahName = localStorage.getItem('lastReadName');
-        if (legacySurahId) {
-            globalState.readingHistory.lastSurahId = parseInt(legacySurahId);
-            globalState.readingHistory.lastSurahName = legacySurahName || `Surah ${legacySurahId}`;
-        }
+  const ADHAN_SOURCES = {
+    standard: "https://www.islamcan.com/audio/adhan/azan1.mp3",
+    fajr: "https://www.islamcan.com/audio/adhan/azan2.mp3"
+  };
 
-        // Safety Migration Pipeline for Legacy Prayer Metrics
-        const legacyStats = localStorage.getItem('nur_growth_stats');
-        if (legacyStats) {
-            try {
-                const parsedStats = JSON.parse(legacyStats);
-                Object.keys(parsedStats).forEach(dateKey => {
-                    globalState.prayerHistory[dateKey] = globalState.prayerHistory[dateKey] || {};
-                    globalState.prayerHistory[dateKey]._migratedScore = parsedStats[dateKey];
-                });
-            } catch (e) { console.warn("Legacy prayer log migration skipped:", e); }
-        }
-        
-        localStorage.setItem(STATE_KEY, JSON.stringify(globalState));
+  const DEFAULT_STATE = {
+    version: CONFIG.VERSION,
+
+    user: {
+      id: "guest_seeker",
+      name: "Guest User",
+      authenticated: false,
+      isAnonymous: true,
+      activeProfile: "Local"
+    },
+
+    readingHistory: {
+      lastSurahId: null,
+      lastSurahName: "",
+      totalAyahsRead: 0,
+      readingStreak: 0,
+      completedSurahs: [],
+      lastReadTimestamp: null,
+      lastBookSlug: "",
+      lastBookName: "",
+      lastChapterId: null
+    },
+
+    hadithState: {
+      lastBookSlug: "",
+      lastBookName: "",
+      lastChapterId: null,
+      totalHadithRead: 0
+    },
+
+    prayerHistory: {},
+
+    tasbeehAnalytics: {
+      totalCounts: 0,
+      currentSessionGoal: 33,
+      zikrRegistry: {},
+      dailyGoalsCompleted: 0
+    },
+
+    appUsage: {
+      totalTimeSpent: 0,
+      lastLogin: null,
+      dailyStreak: 0
+    },
+
+    bookmarks: {
+      quran: [],
+      hadith: [],
+      adkhar: []
+    },
+
+    settings: {
+      notificationsEnabled: true,
+      hapticFeedback: true,
+      currentTheme: "default"
+    },
+
+    lastUpdated: null
+  };
+
+  let db = null;
+  let authSubscription = null;
+  let realtimeChannel = null;
+  let adhanAudio = null;
+  let alarmInterval = null;
+  let syncTimer = null;
+  let syncRunning = false;
+  let initialized = false;
+  let currentSession = null;
+
+  const listeners = new Set();
+
+  function log(...args) {
+    console.log("[NUR Core]", ...args);
+  }
+
+  function warn(...args) {
+    console.warn("[NUR Core]", ...args);
+  }
+
+  function emit(name, detail = {}) {
+    window.dispatchEvent(
+      new CustomEvent(name, { detail })
+    );
+  }
+
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function mergeDefaults(saved, defaults) {
+    if (!saved || typeof saved !== "object") {
+      return clone(defaults);
     }
 
-    // Initialization routine for Supabase Core Instance
-    const initInterval = setInterval(() => {
-        if (window.supabase) {
-            clearInterval(initInterval);
-            try {
-                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-                bindAuthListener();
-                console.log("[NUR Core] Supabase connection layer integrated smoothly.");
-            } catch (err) {
-                console.error("[NUR Core] Infrastructure initiation halted:", err);
-            }
-        }
-    }, 100);
+    const result = clone(defaults);
 
-    // Central Persistence, Cross-Tab Broadcaster, and Cloud Sync Engine
-    function saveState(skipCloudPush = false) {
-        localStorage.setItem(STATE_KEY, JSON.stringify(globalState));
-        window.dispatchEvent(new CustomEvent('nurStateSync', { detail: globalState }));
-        if (!skipCloudPush && navigator.onLine && globalState.user.authenticated) {
-            pushToCloud();
-        }
-    }
-
-    // Listen for cross-tab updates from other open browser instances
-    window.addEventListener('storage', (e) => {
-        if (e.key === STATE_KEY) {
-            globalState = JSON.parse(e.newValue);
-            window.dispatchEvent(new CustomEvent('nurStateSync', { detail: globalState }));
-        }
+    Object.keys(saved).forEach(key => {
+      if (
+        saved[key] &&
+        typeof saved[key] === "object" &&
+        !Array.isArray(saved[key]) &&
+        defaults[key] &&
+        typeof defaults[key] === "object" &&
+        !Array.isArray(defaults[key])
+      ) {
+        result[key] = mergeDefaults(
+          saved[key],
+          defaults[key]
+        );
+      } else {
+        result[key] = saved[key];
+      }
     });
 
-    // CLOUD SYNCHRONIZATION ENGINES (Unified Cloud Ecosystem Push)
-    async function pushToCloud() {
-        if (!supabaseClient || !globalState.user.authenticated || !navigator.onLine) return;
-        const uid = globalState.user.id;
+    return result;
+  }
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(CONFIG.STATE_KEY) || "null"
+      );
+
+      const state = mergeDefaults(saved, DEFAULT_STATE);
+
+      if (!saved) {
+        const oldId = localStorage.getItem("lastReadId");
+        const oldName = localStorage.getItem("lastReadName");
+
+        if (oldId) {
+          state.readingHistory.lastSurahId = Number(oldId);
+          state.readingHistory.lastSurahName =
+            oldName || `Surah ${oldId}`;
+        }
 
         try {
-            // Push full global analytic ecosystem packet to main table structure
-            await supabaseClient.from('user_analytics').upsert({
-                user_id: uid,
-                full_state: globalState,
-                updated_at: new Date().toISOString()
-            });
+          const legacy = JSON.parse(
+            localStorage.getItem("nur_growth_stats") || "{}"
+          );
 
-            // Structural Backward-Compatibility Fallbacks Sync Layer
-            await supabaseClient.from('reading_history').upsert({
-                user_id: uid,
-                last_surah_id: globalState.readingHistory.lastSurahId,
-                last_surah_name: globalState.readingHistory.lastSurahName,
-                last_book_slug: globalState.hadithState.lastBookSlug,
-                last_book_name: globalState.hadithState.lastBookName,
-                last_chapter_id: globalState.hadithState.lastChapterId,
-                updated_at: new Date().toISOString()
-            });
-
-            const todayStr = new Date().toDateString();
-            if (globalState.prayerHistory[todayStr]) {
-                const p = globalState.prayerHistory[todayStr];
-                await supabaseClient.from('prayer_history').upsert({
-                    user_id: uid,
-                    date_string: todayStr,
-                    fajr: !!p.Fajr, dhuhr: !!p.Dhuhr, asr: !!p.Asr, maghrib: !!p.Maghrib, isha: !!p.Isha,
-                    updated_at: new Date().toISOString()
-                });
-            }
-        } catch (err) {
-            console.warn("[NUR Cloud] Auto-synchronization postponed until connection is stable:", err);
-        }
-    }
-
-    // AUTH LISTENER LAYER (Listens to Realtime Login, Logout, and State Changes)
-    function bindAuthListener() {
-        supabaseClient.auth.onAuthStateChange(async (event, session) => {
-            if (session?.user) {
-                globalState.user = { 
-                    id: session.user.id, 
-                    name: session.user.user_metadata?.full_name || "Faith Seeker", 
-                    authenticated: true,
-                    activeProfile: "Cloud"
-                };
-                await pullFromCloud();
-                initializeRealtimeSync(session.user.id);
-            } else {
-                globalState.user = { id: "guest_seeker", name: "Guest User", authenticated: false, activeProfile: "Local" };
-                unsubscribeRealtime();
-            }
-            saveState(true);
-        });
-    }
-
-    // CLOUD RETRIEVAL LAYER (Pulls central user state directly down to client device)
-    async function pullFromCloud() {
-        if (!supabaseClient || !globalState.user.authenticated || !navigator.onLine) return;
-        const uid = globalState.user.id;
-
-        try {
-            const { data } = await supabaseClient.from('user_analytics').select('full_state').eq('user_id', uid).single();
-            if (data && data.full_state) {
-                globalState = data.full_state;
-            } else {
-                // Secondary check parsing fallback database instances if full profile record is absent
-                const { data: readData } = await supabaseClient.from('reading_history').select('*').eq('user_id', uid).single();
-                if (readData) {
-                    globalState.readingHistory.lastSurahId = readData.last_surah_id;
-                    globalState.readingHistory.lastSurahName = readData.last_surah_name;
-                    globalState.hadithState.lastBookSlug = readData.last_book_slug || "";
-                    globalState.hadithState.lastBookName = readData.last_book_name || "";
-                    globalState.hadithState.lastChapterId = readData.last_chapter_id || null;
-                }
-            }
-            localStorage.setItem(STATE_KEY, JSON.stringify(globalState));
-            window.dispatchEvent(new CustomEvent('nurStateSync', { detail: globalState }));
-        } catch (err) {
-            console.error("[NUR Cloud] Historical pull failure:", err);
-        }
-    }
-
-    // LIVE WEB-SOCKET REPLICATION STREAM CONTROLLER
-    function initializeRealtimeSync(userId) {
-        if (realtimeChannel) unsubscribeRealtime();
-        if (!supabaseClient) return;
-
-        realtimeChannel = supabaseClient
-            .channel(`realtime-analytics:${userId}`)
-            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'user_analytics', filter: `user_id=eq.${userId}` }, (payload) => {
-                if (payload.new && payload.new.full_state) {
-                    globalState = payload.new.full_state;
-                    saveState(true); // Broadcast locally across active browser elements without looping back to network
-                }
-            })
-            .subscribe((status) => {
-                console.log(`[NUR Realtime] WebSocket pipeline network status: ${status}`);
-            });
-    }
-
-    function unsubscribeRealtime() {
-        if (realtimeChannel && supabaseClient) {
-            supabaseClient.removeChannel(realtimeChannel);
-            realtimeChannel = null;
-        }
-    }
-
-    // AUDIO & RUNTIME ALARM CONTROLLERS
-    function unlockAudioEngine() {
-        if (!adhanAudio) {
-            adhanAudio = new Audio();
-            adhanAudio.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA==";
-            adhanAudio.play().then(() => {
-                console.log("[NUR Audio] Audio structural layer cleared hardware lock.");
-            }).catch(err => console.log("[NUR Audio] Gesture required to unlock playback pipelines."));
-        }
-    }
-
-    function triggerAdhanPlayback(type = 'standard') {
-        if (!adhanAudio) adhanAudio = new Audio();
-        try {
-            adhanAudio.src = ADHAN_SOURCES[type] || ADHAN_SOURCES.standard;
-            adhanAudio.loop = false;
-            adhanAudio.play()
-                .then(() => console.log(`[NUR Audio] Adhan audio broadcast launched: ${type}`))
-                .catch(err => console.error("[NUR Audio] Hardware block encountered:", err));
+          Object.keys(legacy).forEach(date => {
+            state.prayerHistory[date] = {
+              ...(state.prayerHistory[date] || {}),
+              _migratedScore: legacy[date]
+            };
+          });
         } catch (e) {
-            console.error("[NUR Audio] Configuration parameters invalid:", e);
+          warn("Legacy migration skipped", e);
         }
+      }
+
+      return state;
+
+    } catch (error) {
+      warn("Local state recovery:", error);
+      return clone(DEFAULT_STATE);
     }
+  }
 
-    function startPrayerAlarmEngine(dailyTimetable) {
-        if (alarmCheckingInterval) clearInterval(alarmCheckingInterval);
-        console.log("[NUR Alarms] Processing live tracker synchronized time constraints.");
+  let state = loadState();
 
-        alarmCheckingInterval = setInterval(() => {
-            const now = new Date();
-            const currentTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-
-            for (const [prayerName, alertTime] of Object.entries(dailyTimetable)) {
-                if (currentTimeStr === alertTime && now.getSeconds() === 0) {
-                    triggerAdhanPlayback(prayerName.toLowerCase() === 'fajr' ? 'fajr' : 'standard');
-                    window.dispatchEvent(new CustomEvent('nurAdhanTrigger', { detail: { name: prayerName } }));
-                }
-            }
-        }, 1000);
+  function getQueue() {
+    try {
+      return JSON.parse(
+        localStorage.getItem(CONFIG.QUEUE_KEY) || "[]"
+      );
+    } catch {
+      return [];
     }
+  }
 
-    window.addEventListener('online', () => { if (globalState.user.authenticated) pushToCloud(); });
+  function setQueue(queue) {
+    localStorage.setItem(
+      CONFIG.QUEUE_KEY,
+      JSON.stringify(queue)
+    );
+  }
 
-    // Public Core Operational Operations API Exposed Hooks
-    return {
-        getSnapshot: () => JSON.parse(JSON.stringify(globalState)),
-        getClientInstance: () => supabaseClient,
-        
-        // Realtime Authentication Trigger Implementations
-        triggerSignUp: async (email, password, fullName = "Faith Seeker") => {
-            if (!supabaseClient) return { error: { message: "Supabase integration uninitialized." } };
-            return await supabaseClient.auth.signUp({
-                email, password, options: { data: { full_name: fullName } }
-            });
-        },
-        triggerLogin: async (email, password) => {
-            if (!supabaseClient) return { error: { message: "Supabase integration uninitialized." } };
-            return await supabaseClient.auth.signInWithPassword({ email, password });
-        },
-        triggerLogout: async () => {
-            unsubscribeRealtime();
-            if (supabaseClient) await supabaseClient.auth.signOut();
-            localStorage.removeItem(STATE_KEY);
-            window.location.reload();
-        },
+  function notifyState() {
+    const snapshot = clone(state);
 
-        // Quran Progress Management Engine
-        saveSurahProgress: (surahId, surahName, ayahsCount = 1) => {
-            globalState.readingHistory.lastSurahId = parseInt(surahId);
-            globalState.readingHistory.lastSurahName = surahName;
-            globalState.readingHistory.totalAyahsRead += ayahsCount;
-            globalState.readingHistory.lastReadTimestamp = new Date().toISOString();
-            
-            localStorage.setItem('lastReadId', surahId);
-            localStorage.setItem('lastReadName', surahName);
-            saveState();
-        },
+    emit("nurStateSync", snapshot);
 
-        // Hadith Metrics Logging Systems
-        saveHadithProgress: (bookSlug, bookName, chapterId) => {
-            globalState.hadithState.lastBookSlug = bookSlug;
-            globalState.hadithState.lastBookName = bookName;
-            globalState.hadithState.lastChapterId = chapterId;
-            globalState.hadithState.totalHadithRead += 1;
-            
-            globalState.readingHistory.lastBookSlug = bookSlug;
-            globalState.readingHistory.lastBookName = bookName;
-            globalState.readingHistory.lastChapterId = chapterId;
-            saveState();
-        },
+    listeners.forEach(callback => {
+      try {
+        callback(snapshot);
+      } catch (error) {
+        warn("State listener error:", error);
+      }
+    });
+  }
 
-        // Prayer Status Verification Pipelines
-        setPrayerStatus: (dateStr, prayerId, isCompleted) => {
-            if (!globalState.prayerHistory[dateStr]) {
-                globalState.prayerHistory[dateStr] = { Fajr: false, Dhuhr: false, Asr: false, Maghrib: false, Isha: false };
-            }
-            globalState.prayerHistory[dateStr][prayerId] = isCompleted;
+  function persist(skipCloud = false) {
+    state.lastUpdated = new Date().toISOString();
 
-            const dailyMap = globalState.prayerHistory[dateStr];
-            const completedCount = Object.keys(dailyMap).filter(k => k !== '_migratedScore' && dailyMap[k] === true).length;
-            const updatedScore = (completedCount / 5) * 100;
-            
-            let legacyGrowthMap = JSON.parse(localStorage.getItem('nur_growth_stats') || '{}');
-            legacyGrowthMap[dateStr] = updatedScore;
-            localStorage.setItem('nur_growth_stats', JSON.stringify(legacyGrowthMap));
+    localStorage.setItem(
+      CONFIG.STATE_KEY,
+      JSON.stringify(state)
+    );
 
-            saveState();
-        },
+    notifyState();
 
-        // Realtime Tasbeeh Metrics Trackers
-        recordTasbeehMetric: (increment, zikrName, targetedGoal) => {
-            globalState.tasbeehAnalytics.totalCounts += increment;
-            globalState.tasbeehAnalytics.currentSessionGoal = targetedGoal;
-            
-            if (!globalState.tasbeehAnalytics.zikrRegistry[zikrName]) {
-                globalState.tasbeehAnalytics.zikrRegistry[zikrName] = 0;
-            }
-            globalState.tasbeehAnalytics.zikrRegistry[zikrName] += increment;
-            
-            if (globalState.tasbeehAnalytics.zikrRegistry[zikrName] >= targetedGoal) {
-                globalState.tasbeehAnalytics.dailyGoalsCompleted += 1;
-            }
-            saveState();
-        },
+    if (!skipCloud && state.user.authenticated) {
+      scheduleCloudSync();
+    }
+  }
 
-        // Active Platform Session Stopwatches
-        trackTime: (minutes) => {
-            globalState.appUsage.totalTimeSpent += minutes;
-            saveState();
-        },
+  function scheduleCloudSync() {
+    if (syncTimer) clearTimeout(syncTimer);
 
-        // Cross-Module Dynamic Bookmark Registry Core
-        toggleGlobalBookmark: (moduleContext, itemKey) => {
-            const registry = globalState.bookmarks[moduleContext] || [];
-            const elementIndex = registry.indexOf(itemKey);
-            let stateFlag = false;
+    syncTimer = setTimeout(() => {
+      pushToCloud();
+    }, CONFIG.SYNC_DELAY);
+  }
 
-            if (elementIndex > -1) {
-                registry.splice(elementIndex, 1);
-            } else {
-                registry.push(itemKey);
-                stateFlag = true;
-            }
-            globalState.bookmarks[moduleContext] = registry;
-            saveState();
-            return stateFlag; 
-        },
+  // Load Supabase SDK safely.
 
-        // High-Fidelity Audio Controls Interfaces
-        unlockAudio: unlockAudioEngine,
-        playManualAdhan: triggerAdhanPlayback,
-        stopAdhan: () => { if (adhanAudio) adhanAudio.pause(); },
-        initializeAlarms: startPrayerAlarmEngine
+  function loadSupabase() {
+    return new Promise((resolve, reject) => {
+
+      if (window.supabase?.createClient) {
+        resolve();
+        return;
+      }
+
+      let script = document.querySelector(
+        'script[data-nur-supabase]'
+      );
+
+      if (!script) {
+        script = document.createElement("script");
+
+        script.src =
+          "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+
+        script.dataset.nurSupabase = "true";
+        script.async = true;
+
+        document.head.appendChild(script);
+      }
+
+      script.addEventListener("load", () => {
+        if (window.supabase?.createClient) {
+          resolve();
+        } else {
+          reject(new Error("Supabase SDK unavailable."));
+        }
+      }, { once: true });
+
+      script.addEventListener("error", () => {
+        reject(new Error("Supabase SDK failed to load."));
+      }, { once: true });
+
+      if (window.supabase?.createClient) resolve();
+    });
+  }
+
+  // Supabase initialization.
+
+  async function initialize() {
+    if (initialized) return db;
+
+    try {
+      await loadSupabase();
+
+      db = window.supabase.createClient(
+        CONFIG.SUPABASE_URL,
+        CONFIG.SUPABASE_KEY,
+        {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true
+          }
+        }
+      );
+
+      const { data } = db.auth.onAuthStateChange(
+        (event, session) => {
+          currentSession = session;
+
+          // Avoid awaiting Supabase operations inside this callback.
+          if (session?.user) {
+            Promise.resolve().then(() =>
+              handleAuthenticatedUser(session.user, event)
+            );
+          } else if (event === "SIGNED_OUT") {
+            handleSignedOut();
+          }
+        }
+      );
+
+      authSubscription = data.subscription;
+
+      const { data: sessionData, error } =
+        await db.auth.getSession();
+
+      if (error) throw error;
+
+      currentSession = sessionData.session;
+
+      if (currentSession?.user) {
+        await handleAuthenticatedUser(
+          currentSession.user,
+          "INITIAL_SESSION"
+        );
+      }
+
+      initialized = true;
+
+      log("Supabase connected successfully.");
+
+      emit("nurCoreReady", {
+        connected: true
+      });
+
+      return db;
+
+    } catch (error) {
+      warn("Initialization failed:", error);
+
+      emit("nurCoreError", {
+        message: error.message
+      });
+
+      return null;
+    }
+  }
+
+  function handleSignedOut() {
+    unsubscribeRealtime();
+
+    state.user = {
+      id: "guest_seeker",
+      name: "Guest User",
+      authenticated: false,
+      isAnonymous: true,
+      activeProfile: "Local"
     };
+
+    persist(true);
+    emit("nurAuthChanged", state.user);
+  }
+
+  async function handleAuthenticatedUser(user, event) {
+    if (!db || !user) return;
+
+    state.user = {
+      id: user.id,
+      name:
+        user.user_metadata?.full_name ||
+        user.user_metadata?.name ||
+        user.email ||
+        "Faith Seeker",
+      authenticated: true,
+      isAnonymous: user.is_anonymous === true,
+      activeProfile: "Cloud"
+    };
+
+    persist(true);
+
+    await pullFromCloud();
+    initializeRealtimeSync(user.id);
+
+    await syncOneSignalIdentity(user.id);
+
+    emit("nurAuthChanged", {
+      ...state.user,
+      event
+    });
+
+    scheduleCloudSync();
+  }
+
+  // Authentication APIs.
+
+  async function signInGuest() {
+    if (!db) await initialize();
+
+    if (!db) {
+      return { error: { message: "Supabase unavailable." } };
+    }
+
+    const { data, error } =
+      await db.auth.signInAnonymously();
+
+    if (error) warn("Guest login failed:", error);
+
+    return { data, error };
+  }
+
+  async function signUp(email, password, fullName = "Faith Seeker") {
+    if (!db) await initialize();
+
+    if (!db) {
+      return { error: { message: "Supabase unavailable." } };
+    }
+
+    return await db.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName
+        }
+      }
+    });
+  }
+
+  async function login(email, password) {
+    if (!db) await initialize();
+
+    if (!db) {
+      return { error: { message: "Supabase unavailable." } };
+    }
+
+    return await db.auth.signInWithPassword({
+      email,
+      password
+    });
+  }
+
+  async function logout() {
+    if (!db) return;
+
+    unsubscribeRealtime();
+
+    const { error } = await db.auth.signOut();
+
+    if (error) {
+      warn("Logout failed:", error);
+      return { error };
+    }
+
+    return { error: null };
+  }
+
+  // Cloud State Sync.
+
+  async function pushToCloud() {
+    if (
+      !db ||
+      !state.user.authenticated ||
+      !navigator.onLine ||
+      syncRunning
+    ) {
+      return false;
+    }
+
+    syncRunning = true;
+
+    try {
+      const packet = {
+        user_id: state.user.id,
+        full_state: clone(state),
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await db
+        .from(CONFIG.CLOUD_TABLE)
+        .upsert(packet, {
+          onConflict: "user_id"
+        });
+
+      if (error) throw error;
+
+      setQueue([]);
+
+      emit("nurCloudSynced", {
+        userId: state.user.id,
+        timestamp: packet.updated_at
+      });
+
+      log("Cloud synchronization successful.");
+
+      return true;
+
+    } catch (error) {
+      warn("Cloud sync postponed:", error.message);
+
+      const queue = getQueue();
+
+      queue.push({
+        type: "state_sync",
+        timestamp: Date.now(),
+        retries: 0
+      });
+
+      setQueue(queue.slice(-50));
+
+      emit("nurCloudSyncError", {
+        message: error.message
+      });
+
+      return false;
+
+    } finally {
+      syncRunning = false;
+    }
+  }
+
+  async function pullFromCloud() {
+    if (
+      !db ||
+      !state.user.authenticated ||
+      !navigator.onLine
+    ) return false;
+
+    try {
+      const { data, error } = await db
+        .from(CONFIG.CLOUD_TABLE)
+        .select("full_state, updated_at")
+        .eq("user_id", state.user.id)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (data?.full_state) {
+        const cloudState = mergeDefaults(
+          data.full_state,
+          DEFAULT_STATE
+        );
+
+        const cloudTime = new Date(
+          data.updated_at || 0
+        ).getTime();
+
+        const localTime = new Date(
+          state.lastUpdated || 0
+        ).getTime();
+
+        if (cloudTime > localTime) {
+          state = cloudState;
+
+          state.user = {
+            ...state.user,
+            ...{
+              id: currentSession.user.id,
+              authenticated: true,
+              isAnonymous:
+                currentSession.user.is_anonymous === true,
+              activeProfile: "Cloud"
+            }
+          };
+
+          localStorage.setItem(
+            CONFIG.STATE_KEY,
+            JSON.stringify(state)
+          );
+
+          notifyState();
+        }
+      } else {
+        await pushToCloud();
+      }
+
+      emit("nurCloudPulled", {
+        userId: state.user.id
+      });
+
+      return true;
+
+    } catch (error) {
+      warn("Cloud retrieval failed:", error.message);
+      return false;
+    }
+  }
+
+  // Realtime replication.
+
+  function unsubscribeRealtime() {
+    if (realtimeChannel && db) {
+      db.removeChannel(realtimeChannel);
+      realtimeChannel = null;
+    }
+  }
+
+  function initializeRealtimeSync(userId) {
+    if (!db || !userId) return;
+
+    unsubscribeRealtime();
+
+    realtimeChannel = db
+      .channel(`nur-user-state-${userId}`)
+
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: CONFIG.CLOUD_TABLE,
+          filter: `user_id=eq.${userId}`
+        },
+        payload => {
+          if (
+            payload.new?.full_state &&
+            payload.new.user_id === userId
+          ) {
+            const incoming = payload.new.full_state;
+
+            const cloudTime = new Date(
+              payload.new.updated_at || 0
+            ).getTime();
+
+            const localTime = new Date(
+              state.lastUpdated || 0
+            ).getTime();
+
+            if (cloudTime > localTime) {
+              state = mergeDefaults(
+                incoming,
+                DEFAULT_STATE
+              );
+
+              state.user.id = userId;
+              state.user.authenticated = true;
+              state.user.activeProfile = "Cloud";
+
+              localStorage.setItem(
+                CONFIG.STATE_KEY,
+                JSON.stringify(state)
+              );
+
+              notifyState();
+
+              emit("nurRealtimeUpdate", payload);
+            }
+          }
+        }
+      )
+
+      .subscribe(status => {
+        log("Realtime:", status);
+
+        emit("nurRealtimeStatus", { status });
+      });
+  }
+
+  // Multi-tab synchronization.
+
+  window.addEventListener("storage", event => {
+    if (event.key !== CONFIG.STATE_KEY || !event.newValue) {
+      return;
+    }
+
+    try {
+      const incoming = JSON.parse(event.newValue);
+
+      const incomingTime = new Date(
+        incoming.lastUpdated || 0
+      ).getTime();
+
+      const localTime = new Date(
+        state.lastUpdated || 0
+      ).getTime();
+
+      if (incomingTime >= localTime) {
+        state = mergeDefaults(incoming, DEFAULT_STATE);
+        notifyState();
+      }
+    } catch (error) {
+      warn("Cross-tab state error:", error);
+    }
+  });
+
+  // OneSignal Web SDK v16 integration.
+  // OneSignal must already be initialized by the main website.
+
+  function getOneSignal() {
+    return window.OneSignal || null;
+  }
+
+  async function syncOneSignalIdentity(userId) {
+    const OneSignal = getOneSignal();
+
+    if (!OneSignal || !userId) return false;
+
+    try {
+      if (OneSignal.login) {
+        await OneSignal.login(userId);
+      }
+
+      await syncOneSignalSubscription();
+
+      return true;
+
+    } catch (error) {
+      warn("OneSignal identity sync:", error.message);
+      return false;
+    }
+  }
+
+  async function syncOneSignalSubscription() {
+    const OneSignal = getOneSignal();
+
+    if (!OneSignal || !db || !state.user.authenticated) {
+      return false;
+    }
+
+    try {
+      const subscription =
+        OneSignal.User?.PushSubscription;
+
+      if (!subscription) return false;
+
+      const subscriptionId = subscription.id;
+      const optedIn = subscription.optedIn === true;
+
+      if (!subscriptionId) {
+        log("OneSignal subscription not created yet.");
+        return false;
+      }
+
+      const record = {
+        subscription_id: subscriptionId,
+        user_id: state.user.id,
+        external_id: state.user.id,
+        opted_in: optedIn
+      };
+
+      const { error } = await db
+        .from("onesignal_subscriptions")
+        .upsert(record, {
+          onConflict: "subscription_id"
+        });
+
+      if (error) throw error;
+
+      emit("nurOneSignalSynced", {
+        subscriptionId,
+        optedIn
+      });
+
+      log("OneSignal subscription synced.");
+
+      return true;
+
+    } catch (error) {
+      warn("OneSignal database sync:", error.message);
+      return false;
+    }
+  }
+
+  function bindOneSignalEvents() {
+    const OneSignal = getOneSignal();
+
+    if (!OneSignal?.User?.PushSubscription) return;
+
+    try {
+      OneSignal.User.PushSubscription.addEventListener(
+        "change",
+        () => {
+          syncOneSignalSubscription();
+        }
+      );
+    } catch (error) {
+      warn("OneSignal listener:", error.message);
+    }
+  }
+
+  // Quran progress.
+
+  function saveSurahProgress(
+    surahId,
+    surahName,
+    ayahsCount = 1
+  ) {
+    state.readingHistory.lastSurahId = Number(surahId);
+    state.readingHistory.lastSurahName = surahName;
+
+    state.readingHistory.totalAyahsRead +=
+      Math.max(0, Number(ayahsCount) || 0);
+
+    state.readingHistory.lastReadTimestamp =
+      new Date().toISOString();
+
+    localStorage.setItem("lastReadId", surahId);
+    localStorage.setItem("lastReadName", surahName);
+
+    persist();
+  }
+
+  // Hadith progress.
+
+  function saveHadithProgress(
+    bookSlug,
+    bookName,
+    chapterId
+  ) {
+    state.hadithState.lastBookSlug = bookSlug;
+    state.hadithState.lastBookName = bookName;
+    state.hadithState.lastChapterId = chapterId;
+
+    state.hadithState.totalHadithRead++;
+
+    state.readingHistory.lastBookSlug = bookSlug;
+    state.readingHistory.lastBookName = bookName;
+    state.readingHistory.lastChapterId = chapterId;
+
+    persist();
+  }
+
+  // Prayer tracking.
+
+  function setPrayerStatus(
+    dateString,
+    prayerId,
+    completed
+  ) {
+    const valid = [
+      "Fajr",
+      "Dhuhr",
+      "Asr",
+      "Maghrib",
+      "Isha"
+    ];
+
+    if (!valid.includes(prayerId)) {
+      warn("Invalid prayer:", prayerId);
+      return false;
+    }
+
+    if (!state.prayerHistory[dateString]) {
+      state.prayerHistory[dateString] = {
+        Fajr: false,
+        Dhuhr: false,
+        Asr: false,
+        Maghrib: false,
+        Isha: false
+      };
+    }
+
+    state.prayerHistory[dateString][prayerId] =
+      Boolean(completed);
+
+    const daily = state.prayerHistory[dateString];
+
+    const score = (
+      valid.filter(p => daily[p] === true).length / 5
+    ) * 100;
+
+    try {
+      const legacy = JSON.parse(
+        localStorage.getItem("nur_growth_stats") || "{}"
+      );
+
+      legacy[dateString] = score;
+
+      localStorage.setItem(
+        "nur_growth_stats",
+        JSON.stringify(legacy)
+      );
+    } catch (error) {
+      warn("Prayer legacy stats:", error);
+    }
+
+    persist();
+
+    emit("nurPrayerUpdated", {
+      dateString,
+      prayerId,
+      completed,
+      score
+    });
+
+    return true;
+  }
+
+  // Tasbeeh analytics.
+
+  function recordTasbeehMetric(
+    increment,
+    zikrName,
+    targetGoal
+  ) {
+    increment = Math.max(0, Number(increment) || 0);
+
+    if (!increment) return;
+
+    const registry = state.tasbeehAnalytics.zikrRegistry;
+
+    const oldCount = Number(registry[zikrName] || 0);
+
+    registry[zikrName] = oldCount + increment;
+
+    state.tasbeehAnalytics.totalCounts += increment;
+
+    state.tasbeehAnalytics.currentSessionGoal =
+      Number(targetGoal) || 33;
+
+    const oldCompleted = Math.floor(
+      oldCount / Math.max(1, targetGoal)
+    );
+
+    const newCompleted = Math.floor(
+      registry[zikrName] / Math.max(1, targetGoal)
+    );
+
+    state.tasbeehAnalytics.dailyGoalsCompleted +=
+      Math.max(0, newCompleted - oldCompleted);
+
+    persist();
+
+    emit("nurTasbeehUpdated", {
+      zikrName,
+      count: registry[zikrName]
+    });
+  }
+
+  // Application usage.
+
+  function trackTime(minutes) {
+    minutes = Math.max(0, Number(minutes) || 0);
+
+    state.appUsage.totalTimeSpent += minutes;
+
+    persist();
+  }
+
+  // Global bookmarks.
+
+  function toggleGlobalBookmark(module, itemKey) {
+    if (!["quran", "hadith", "adkhar"].includes(module)) {
+      warn("Invalid bookmark module:", module);
+      return false;
+    }
+
+    const list = state.bookmarks[module];
+
+    const index = list.indexOf(itemKey);
+
+    let added = false;
+
+    if (index >= 0) {
+      list.splice(index, 1);
+    } else {
+      list.push(itemKey);
+      added = true;
+    }
+
+    persist();
+
+    return added;
+  }
+
+  // Audio engine.
+
+  function unlockAudio() {
+    if (!adhanAudio) {
+      adhanAudio = new Audio();
+      adhanAudio.preload = "auto";
+    }
+
+    adhanAudio.src =
+      "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA==";
+
+    adhanAudio.play()
+      .then(() => {
+        adhanAudio.pause();
+        adhanAudio.currentTime = 0;
+        log("Audio engine unlocked.");
+      })
+      .catch(() => {
+        log("User interaction required for audio.");
+      });
+  }
+
+  function playManualAdhan(type = "standard") {
+    if (!adhanAudio) {
+      adhanAudio = new Audio();
+    }
+
+    adhanAudio.src =
+      ADHAN_SOURCES[type] || ADHAN_SOURCES.standard;
+
+    adhanAudio.loop = false;
+
+    return adhanAudio.play().catch(error => {
+      warn("Adhan playback failed:", error.message);
+      return false;
+    });
+  }
+
+  function stopAdhan() {
+    if (adhanAudio) {
+      adhanAudio.pause();
+      adhanAudio.currentTime = 0;
+    }
+  }
+
+  // Prayer alarm engine.
+  // The website must be open for browser-based alarms.
+
+  function initializeAlarms(timetable) {
+    if (alarmInterval) clearInterval(alarmInterval);
+
+    const triggered = new Set();
+
+    alarmInterval = setInterval(() => {
+      const now = new Date();
+
+      const today =
+        `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+
+      const currentTime =
+        `${String(now.getHours()).padStart(2, "0")}:` +
+        `${String(now.getMinutes()).padStart(2, "0")}`;
+
+      Object.entries(timetable || {}).forEach(
+        ([prayerName, alertTime]) => {
+
+          const key = `${today}-${prayerName}-${alertTime}`;
+
+          if (
+            currentTime === alertTime &&
+            !triggered.has(key)
+          ) {
+            triggered.add(key);
+
+            playManualAdhan(
+              prayerName.toLowerCase() === "fajr"
+                ? "fajr"
+                : "standard"
+            );
+
+            emit("nurAdhanTrigger", {
+              name: prayerName,
+              time: alertTime
+            });
+          }
+        }
+      });
+
+    }, 1000);
+  }
+
+  // Online/offline recovery.
+
+  window.addEventListener("online", async () => {
+    emit("nurNetworkStatus", { online: true });
+
+    if (state.user.authenticated) {
+      await pushToCloud();
+      await syncOneSignalSubscription();
+    }
+  });
+
+  window.addEventListener("offline", () => {
+    emit("nurNetworkStatus", { online: false });
+  });
+
+  // Retry queued sync after page visibility returns.
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && navigator.onLine) {
+      if (state.user.authenticated) {
+        pushToCloud();
+      }
+    }
+  });
+
+  // Public API.
+
+  window.NurCore = {
+
+    initialize,
+
+    getSnapshot: () => clone(state),
+
+    getClientInstance: () => db,
+
+    getSession: () => currentSession,
+
+    subscribe: callback => {
+      listeners.add(callback);
+      return () => listeners.delete(callback);
+    },
+
+    triggerSignUp: signUp,
+
+    triggerLogin: login,
+
+    triggerGuestLogin: signInGuest,
+
+    triggerLogout: logout,
+
+    saveSurahProgress,
+
+    saveHadithProgress,
+
+    setPrayerStatus,
+
+    recordTasbeehMetric,
+
+    trackTime,
+
+    toggleGlobalBookmark,
+
+    unlockAudio,
+
+    playManualAdhan,
+
+    stopAdhan,
+
+    initializeAlarms,
+
+    pushToCloud,
+
+    pullFromCloud,
+
+    syncOneSignalSubscription,
+
+    syncOneSignalIdentity,
+
+    getOfflineQueue: getQueue,
+
+    getStatus: () => ({
+      initialized,
+      supabaseConnected: !!db,
+      authenticated: state.user.authenticated,
+      online: navigator.onLine,
+      realtimeConnected: !!realtimeChannel,
+      oneSignalAvailable: !!getOneSignal()
+    }),
+
+    destroy: () => {
+      unsubscribeRealtime();
+
+      if (authSubscription) {
+        authSubscription.unsubscribe();
+      }
+
+      if (alarmInterval) clearInterval(alarmInterval);
+      if (syncTimer) clearTimeout(syncTimer);
+
+      listeners.clear();
+
+      initialized = false;
+    }
+  };
+
+  // Start core automatically.
+
+  initialize().then(() => {
+    bindOneSignalEvents();
+
+    log("NUR Islamic Core v3.0 ready.");
+  });
+
 })();
