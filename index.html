@@ -64,6 +64,7 @@
       });
     </script>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link class="rounded-full" rel="icon" href="logo.png" type="image/png" />
     <link rel="manifest" href="manifest.json">
@@ -1347,6 +1348,7 @@
                 localState.location.city = city;
                 localState.location.country = country;
                 saveLocalState();
+                if (window.NURAutomation?.saveLocation) window.NURAutomation.saveLocation().catch(err => console.warn('NUR location sync:', err));
                 if (locationEl) locationEl.innerHTML = `<i class="fa-solid fa-location-dot mr-1 text-emerald-400"></i>${city}${country ? ', ' + country : ''}`;
             } catch (_) {
                 if (locationEl) locationEl.innerText = `${currentCoordinates.lat.toFixed(3)}°, ${currentCoordinates.lng.toFixed(3)}°`;
@@ -1634,6 +1636,7 @@
                 const OneSignal = await window.NUR_ONESIGNAL_READY;
                 if (currentlyEnabled) {
                     await OneSignal.User.PushSubscription.optOut();
+                    if (window.NUR_SYNC_PUSH_SUBSCRIPTION) await window.NUR_SYNC_PUSH_SUBSCRIPTION();
                     localStorage.setItem(NUR_NOTIFICATIONS_ENABLED_KEY, 'false');
                     localState.permissions.notifications = false;
                     saveLocalState();
@@ -1660,6 +1663,7 @@
                     return;
                 }
                 await OneSignal.User.PushSubscription.optIn();
+                if (window.NUR_SYNC_PUSH_SUBSCRIPTION) await window.NUR_SYNC_PUSH_SUBSCRIPTION();
                 localStorage.setItem(NUR_NOTIFICATIONS_ENABLED_KEY, 'true');
                 localState.permissions.notifications = true;
                 saveLocalState();
@@ -3595,6 +3599,171 @@ ${d.english}
                 document.getElementById('permission-card')?.classList.remove('hidden');
             }
         });
+    </script>
+
+    <!-- NUR Supabase + OneSignal bridge. All backend secrets stay server-side. -->
+    <script>
+      (function () {
+        const SUPABASE_URL = 'https://hobepdyknlibhajehewz.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_rQD-wbZmPwlYxkCvnO3KsA_ATsweH-g';
+        const ONE_SIGNAL_APP_ID = 'e0cc5989-a67c-4855-a486-6581c8c8b1f5';
+        let client = null;
+        let currentUser = null;
+        let bridgeStarted = false;
+
+        async function getClient() {
+          if (client) return client;
+          if (!window.supabase?.createClient) throw new Error('Supabase JS client did not load');
+          client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+          });
+          return client;
+        }
+
+        async function ensureAnonymousUser() {
+          const sb = await getClient();
+          const { data: sessionData, error: sessionError } = await sb.auth.getSession();
+          if (sessionError) throw sessionError;
+          let user = sessionData?.session?.user || null;
+          if (!user) {
+            const { data, error } = await sb.auth.signInAnonymously();
+            if (error) throw error;
+            user = data?.user || data?.session?.user;
+          }
+          if (!user?.id) throw new Error('Supabase anonymous user could not be created');
+          currentUser = user;
+          await sb.from('notification_preferences').upsert({
+            user_id: user.id,
+            push_enabled: localStorage.getItem(NUR_NOTIFICATIONS_ENABLED_KEY) === 'true',
+            calculation_method: mapCalculationMethod(),
+            asr_method: (localState?.prefs?.school ?? 1) === 1 ? 'Hanafi' : 'Shafi',
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Karachi',
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id', ignoreDuplicates: true });
+          return user;
+        }
+
+        function mapCalculationMethod() {
+          const method = Number(localState?.prefs?.method || 1);
+          return ({ 1: 'Karachi', 2: 'ISNA', 3: 'MuslimWorldLeague', 4: 'UmmAlQura', 5: 'Egypt', 8: 'Dubai' })[method] || String(method);
+        }
+
+        async function syncSubscription() {
+          const sb = await getClient();
+          const user = currentUser || await ensureAnonymousUser();
+          const OneSignal = await window.NUR_ONESIGNAL_READY;
+          if (typeof OneSignal.login === 'function') await OneSignal.login(user.id);
+          const subscription = OneSignal.User?.PushSubscription;
+          const subscriptionId = subscription?.id || null;
+          const optedIn = Boolean(subscription?.optedIn);
+          if (!subscriptionId) return { ok: true, waiting_for_subscription: true };
+          const { data, error } = await sb.functions.invoke('sync-subscription', {
+            body: { subscription_id: subscriptionId, external_id: user.id, opted_in: optedIn }
+          });
+          if (error) throw error;
+          return data;
+        }
+
+        async function saveLocationToSupabase() {
+          if (!currentUser || !currentCoordinates?.lat || !currentCoordinates?.lng) return;
+          const sb = await getClient();
+          const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Karachi';
+          const { error } = await sb.from('user_locations').upsert({
+            user_id: currentUser.id,
+            latitude: currentCoordinates.lat,
+            longitude: currentCoordinates.lng,
+            city: localState?.location?.city || null,
+            country: localState?.location?.country || null,
+            timezone,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id' });
+          if (error) console.warn('NUR location sync:', error.message);
+          const { error: prefError } = await sb.from('notification_preferences').upsert({
+            user_id: currentUser.id,
+            calculation_method: mapCalculationMethod(),
+            asr_method: (localState?.prefs?.school ?? 1) === 1 ? 'Hanafi' : 'Shafi',
+            timezone,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id' });
+          if (prefError) console.warn('NUR preference sync:', prefError.message);
+        }
+
+        async function setPushPreference(enabled) {
+          const sb = await getClient();
+          const user = currentUser || await ensureAnonymousUser();
+          const { error } = await sb.from('notification_preferences').upsert({
+            user_id: user.id, push_enabled: Boolean(enabled), updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id' });
+          if (error) throw error;
+        }
+
+        async function start() {
+          if (bridgeStarted) return;
+          bridgeStarted = true;
+          try {
+            await ensureAnonymousUser();
+            const OneSignal = await window.NUR_ONESIGNAL_READY;
+            await OneSignal.login(currentUser.id);
+            if (typeof OneSignal.User?.PushSubscription?.addEventListener === 'function') {
+              OneSignal.User.PushSubscription.addEventListener('change', () => {
+                syncSubscription().catch(err => console.warn('NUR subscription sync:', err));
+              });
+            }
+            await syncSubscription();
+            await saveLocationToSupabase();
+            console.info('NUR Supabase ↔ OneSignal bridge connected', currentUser.id);
+          } catch (error) {
+            bridgeStarted = false;
+            console.error('NUR backend bridge:', error);
+          }
+        }
+
+        window.NUR_SYNC_PUSH_SUBSCRIPTION = syncSubscription;
+        window.NURAutomation = {
+          start,
+          syncSubscription,
+          saveLocation: saveLocationToSupabase,
+          async savePreferences(preferences) {
+            const sb = await getClient();
+            const user = currentUser || await ensureAnonymousUser();
+            const allowed = [
+              'push_enabled','quran_enabled','hadith_enabled','jummah_enabled','events_enabled',
+              'fajr_enabled','dhuhr_enabled','asr_enabled','maghrib_enabled','isha_enabled',
+              'quran_time','hadith_time','jummah_time','calculation_method','asr_method','timezone'
+            ];
+            const clean = Object.fromEntries(Object.entries(preferences || {}).filter(([key]) => allowed.includes(key)));
+            const { error } = await sb.from('notification_preferences').upsert({
+              user_id: user.id, ...clean, updated_at: new Date().toISOString()
+            }, { onConflict: 'user_id' });
+            if (error) throw error;
+            return { ok: true };
+          },
+          async adminBroadcast(title, message, scheduledAt, destinationUrl) {
+            const sb = await getClient();
+            const { data, error } = await sb.functions.invoke('admin-broadcast', {
+              body: { title, message, scheduled_at: scheduledAt || new Date().toISOString(), destination_url: destinationUrl || null }
+            });
+            if (error) throw error;
+            return data;
+          }
+        };
+
+        window.addEventListener('load', () => start(), { once: true });
+        window.addEventListener('online', () => {
+          if (currentUser) syncSubscription().catch(() => {});
+        });
+
+        // Keep the current app's existing Enable/Disable button as the permission entry point.
+        const originalToggle = window.toggleNURNotifications;
+        if (typeof originalToggle === 'function') {
+          window.toggleNURNotifications = async function () {
+            await originalToggle.apply(this, arguments);
+            try { await setPushPreference(localStorage.getItem(NUR_NOTIFICATIONS_ENABLED_KEY) === 'true'); }
+            catch (error) { console.warn('NUR push preference sync:', error); }
+            try { await syncSubscription(); } catch (error) { console.warn('NUR push subscription sync:', error); }
+          };
+        }
+      })();
     </script>
 
     <script>
