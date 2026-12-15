@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NUR | The Digital Light — Live Salah, Ramadan 2027, Masnoon Duas & Quran</title>
+    <title>NUR | The Digital Light </title>
     <meta name="description" content="NUR | The Digital Light — Real-time Islamic Super-App featuring Live Salah Timings, Ramadan 2027 Sehri & Iftar Countdown, Masnoon Duas (Ayat-ul-Kursi, Dua-e-Qunoot, Masjid Duas), Al-Quran with Urdu/English & Audio, Hadith Explorer, Qibla Compass, and Nearby Masjid Radar.">
     <meta name="keywords" content="NUR Islamic, Ramadan 2027, Sehri Iftar Timings, Masnoon Duas, Ayat ul Kursi, Dua e Qunoot, Masjid Duas, Live Prayer Times, Al Quran Urdu Translation, Hadith Explorer, Qibla Compass, Tasbeeh Counter, Muhammad Rizwan">
     <meta name="author" content="Muhammad Rizwan">
@@ -52,7 +52,8 @@
             await OneSignal.init({
               appId: "e0cc5989-a67c-4855-a486-6581c8c8b1f5",
               serviceWorkerPath: "/OneSignalSDKWorker.js",
-              serviceWorkerParam: { scope: "/" }
+              serviceWorkerParam: { scope: "/" },
+              allowLocalhostAsSecureOrigin: true
             });
             window.NUR_OneSignal = OneSignal;
             resolve(OneSignal);
@@ -1662,9 +1663,9 @@
                     renderSettingsStatus();
                     return;
                 }
-                await OneSignal.User.PushSubscription.optIn();
-                if (window.NUR_SYNC_PUSH_SUBSCRIPTION) await window.NUR_SYNC_PUSH_SUBSCRIPTION();
                 localStorage.setItem(NUR_NOTIFICATIONS_ENABLED_KEY, 'true');
+                await OneSignal.User.PushSubscription.optIn();
+                if (window.NUR_SYNC_PUSH_SUBSCRIPTION) await window.NUR_SYNC_PUSH_SUBSCRIPTION(true);
                 localState.permissions.notifications = true;
                 saveLocalState();
 
@@ -3648,17 +3649,51 @@ ${d.english}
           return ({ 1: 'Karachi', 2: 'ISNA', 3: 'MuslimWorldLeague', 4: 'UmmAlQura', 5: 'Egypt', 8: 'Dubai' })[method] || String(method);
         }
 
-        async function syncSubscription() {
+        async function waitForSubscriptionId(OneSignal, maxWaitMs = 4500) {
+          const start = Date.now();
+          while (Date.now() - start < maxWaitMs) {
+            const sub = OneSignal.User?.PushSubscription;
+            if (sub?.id) {
+              return {
+                subscriptionId: sub.id,
+                optedIn: Boolean(sub.optedIn)
+              };
+            }
+            await new Promise(r => setTimeout(r, 200));
+          }
+          const sub = OneSignal.User?.PushSubscription;
+          return {
+            subscriptionId: sub?.id || null,
+            optedIn: Boolean(sub?.optedIn)
+          };
+        }
+
+        async function syncSubscription(forceOptInCheck = false) {
           const sb = await getClient();
           const user = currentUser || await ensureAnonymousUser();
           const OneSignal = await window.NUR_ONESIGNAL_READY;
           if (typeof OneSignal.login === 'function') await OneSignal.login(user.id);
-          const subscription = OneSignal.User?.PushSubscription;
-          const subscriptionId = subscription?.id || null;
-          const optedIn = Boolean(subscription?.optedIn);
-          if (!subscriptionId) return { ok: true, waiting_for_subscription: true };
+
+          const prefEnabled = localStorage.getItem(NUR_NOTIFICATIONS_ENABLED_KEY) === 'true';
+          if (forceOptInCheck && prefEnabled && OneSignal.User?.PushSubscription && !OneSignal.User.PushSubscription.optedIn) {
+            try {
+              await OneSignal.User.PushSubscription.optIn();
+            } catch (optErr) {
+              console.warn('NUR OneSignal optIn retry:', optErr);
+            }
+          }
+
+          const { subscriptionId, optedIn } = await waitForSubscriptionId(OneSignal, 4500);
+          if (!subscriptionId) return { ok: false, waiting_for_subscription: true };
+
+          const finalOptedIn = prefEnabled ? (optedIn || Notification.permission === 'granted') : false;
           const { data, error } = await sb.functions.invoke('sync-subscription', {
-            body: { subscription_id: subscriptionId, external_id: user.id, opted_in: optedIn }
+            body: {
+              subscription_id: subscriptionId,
+              external_id: user.id,
+              user_id: user.id,
+              opted_in: finalOptedIn
+            }
           });
           if (error) throw error;
           return data;
@@ -3758,9 +3793,10 @@ ${d.english}
         if (typeof originalToggle === 'function') {
           window.toggleNURNotifications = async function () {
             await originalToggle.apply(this, arguments);
-            try { await setPushPreference(localStorage.getItem(NUR_NOTIFICATIONS_ENABLED_KEY) === 'true'); }
+            const isEnabled = localStorage.getItem(NUR_NOTIFICATIONS_ENABLED_KEY) === 'true';
+            try { await setPushPreference(isEnabled); }
             catch (error) { console.warn('NUR push preference sync:', error); }
-            try { await syncSubscription(); } catch (error) { console.warn('NUR push subscription sync:', error); }
+            try { await syncSubscription(isEnabled); } catch (error) { console.warn('NUR push subscription sync:', error); }
           };
         }
       })();
@@ -3807,4 +3843,4 @@ ${d.english}
 </body>
 </html>
 
-    
+   
